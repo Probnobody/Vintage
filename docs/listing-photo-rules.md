@@ -1,5 +1,11 @@
 # Listing photo and posting rules
 
+## Remove sold items from both marketplaces
+
+When Ricky says an item sold, or a matched seller record or order confirms the sale, record the physical item's SKU as sold immediately. That sale authorizes removal from both marketplaces. End every matching active eBay listing and delete the Facebook Marketplace listing, including copies in selling groups. Check current and prior IDs, duplicates, drafts and scheduled listings. Remove any matching copies that could go live again.
+
+Reopen the item links and search seller inventory on each site to verify removal. Record each result in the private SKU file and verification ledger. If a platform blocks deletion, record its exact message and keep the removal open. Exclude sold SKUs from bulk uploads, retries, price updates and relisting.
+
 ## Photos
 
 - Use at least three distinct photos of the actual item on every live listing. Start with a front or main view, add the back or another angle, and include a label, maker’s mark, or useful detail. Add views for closures, construction, and every visible flaw as needed.
