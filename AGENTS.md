@@ -2,6 +2,16 @@
 
 Read `CLAUDE.md` in this folder for the project. For item photos, measurements, and posting, follow [Listing photo and posting rules](docs/listing-photo-rules.md).
 
+## Standard listing workflow for every agent
+
+Use this sequence for single items, batches and resumed runs. The lister owns the SKU records, gallery, uploads and live verification. Every agent reads this file at the start of a listing run and uses the same private SKU notes for handoffs.
+
+1. Export the indicated originals. Match each physical item to its SKU, prior photos, seller records and current listings on both sites. New photos of an existing item belong to its existing SKU. Resume its saved listing or draft ID. Exclude sold, withdrawn and held items from new-listing uploads.
+2. Attempt a cutout on every candidate for every gallery position, including backs, labels, interiors, sides and condition details. Record the source filename, cutout outcome and final position or reason for exclusion. Compare each result at full size. Keep complete edges, openings, true color, texture and wear. Reject blurry exposures and distracting fingers. Choose a clean alternate or crop the surrounding distraction when the whole intended view is preserved. If a cutout damages the item, use a reviewed genuine photo with its background and record why. Obtain a replacement when an essential detail remains hidden. Keep tape and handwritten prices out of the gallery.
+3. Give Terra the original label photos, condition and identifiers for pricing and missing materials while the lister prepares photos. Record the checked sales, prices and evidence. When campaign artwork is requested, give Sol the verified garment photos and SKUs. Save the AI-styled lookbook separately from the actual merchandise gallery.
+4. For batches, use the current eBay Seller Hub Reports **Create drafts** template. Test one eligible new SKU, match the resulting draft and check which fields transferred before importing the rest. Use one row per new physical SKU, fixed price and quantity one. Review row-level results and existing draft IDs before retrying. For a single item, use the saved Seller Hub listing template. On Facebook, resume the matching record or create one for an eligible new item. Attach the same reviewed gallery in order on both sites.
+5. Check verified size, relevant item specifics, price, condition, Fort Myers settings and the measured protected parcel before eBay publication. Apply the two-platform size hold and the full publication and verification rules in `docs/listing-photo-rules.md`. Open each buyer page, check every gallery position and record both platform outcomes independently. Preserve IDs, holds and exact next actions so another agent can resume.
+
 ## Push when a task lands
 
 Ricky authorizes ChatGPT and Codex to push finished public project changes to `Probnobody/Vintage` on `master` as part of each task, without waiting for a reminder. Honor explicit local-only, draft-only, or hold requests. Keep original photos, private SKU notes, seller records, unpublished drafts, and credentials local. Tasks with no public changes need no commit.
