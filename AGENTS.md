@@ -14,6 +14,10 @@ Use this sequence for single items, batches and resumed runs. The lister owns th
 
 Use measured gross weight and outside dimensions when available. When Ricky authorizes a parcel calculation and no measured parcel is available, estimate the weight and packed size of the specific garment or other item. Include the mailer or box, cushioning and other protection in the gross weight and outside length, width and height. Use those figures for eBay calculated shipping. In the private SKU record, label them as estimates and record the units, packaging and calculation basis. Weigh and measure the sealed parcel and use its actual figures when buying the label.
 
+Cross-post only to verified Southwest Florida Facebook groups. Exclude the Naples, Italy group from every posting and retry.
+
+For unsold inventory previously shared to **Sell Your Stuff - Naples** (Naples, Italy, group `2324403851172601`), reopen the primary Marketplace buyer URL and confirm it is active before changing the group share. Facebook’s group **Delete post** can also remove the linked Marketplace listing, even when the group and Marketplace commerce IDs differ. Use a removal control only when it explicitly names that group as the sole destination being removed. Reopen the same primary URL immediately afterward to verify it is still active, then check the group copy. If Facebook offers no group-only removal, leave the share in place and record its URL or ID and unresolved status in the private SKU notes and verification ledger. For sold stock, follow the existing removal rule on both marketplaces, including group copies.
+
 ## Push when a task lands
 
 Ricky authorizes ChatGPT and Codex to push finished public project changes to `Probnobody/Vintage` on `master` as part of each task, without waiting for a reminder. Honor explicit local-only, draft-only, or hold requests. Keep original photos, private SKU notes, seller records, unpublished drafts, and credentials local. Tasks with no public changes need no commit.
