@@ -263,3 +263,11 @@ html { scroll-padding-top: 96px; }
 .doors-disco .disco-motion-toggle { margin: 0; }
 @media (max-width: 900px) { .door-grid { grid-template-columns: 1fr; gap: 20px; } }
 @media (max-width: 767px) { .doors { padding-block: 48px 56px; } .doors-intro h2 { font-size: 36px; } .doors-intro p { font-size: 15px; } }
+.salon-fitting-link {
+  color: var(--pink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  padding-block: 5px;
+}
+.salon-fitting-link:hover { color: var(--cream); }

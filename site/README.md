@@ -38,3 +38,50 @@ Decorate with my favorites reads the catalog's saved finds, including same-tab/s
 Four styling assets are available: the existing editorial urn lamp/chandelier and newly rectified original A3/A4 paintings. The proposed A5/A22/A8/A9/A10 cutouts failed visual source review and remain unavailable, along with seven video-still items. See `../docs/room-cutout-review.md` and `../research/room-editor/03-browser-benchmark.md`.
 
 The old `room-worker.mjs` / private Klein service remains archived for possible future lighting/shadow polish. The editor makes no requests to it, and publication sets `ROOM_PREVIEW_ENABLED=false`. Replace is absent. No generative model chooses placement. Room-guide asset download failures get one fresh-worker retry; cancellation and inference failures do not restart the model. Any later polish needs its separate ten-run quality/quota test before re-enabling a service. Existing renderer secrets stay only in Sites runtime settings. Run `npm test` for layout safeguards and the retained legacy server tests. See `../docs/room-preview.md` for implementation and verification details.
+
+## Fitting room
+
+Open `fitting-room.html` from the homepage or follow a fashion sample’s Try on link.
+The rack is a curated snapshot of 18 shop pieces, separate from the 12 illustrative
+fashion samples. Each shop piece links to its individual eBay listing for price,
+measurements and availability. The fitting room does not change the sample bag or checkout.
+
+Choose a front-facing photo or try the AI-styled model. A single-use worker estimates
+landmarks locally. An adjustable canvas mesh follows the pose using the actual garment
+photographs. The result is a styling preview. It cannot determine whether an item fits,
+simulate cloth physics or remove the clothes underneath. Straight-on photos with arms
+clear of the torso work best. Drag an item or focus the preview and use the arrow keys.
+Use Adjust to reset, resize or turn the selected piece. If detection fails, the editor
+keeps manual controls available.
+
+The worker receives a 192 × 192 image and terminates after detection. There is no
+photo upload endpoint. Saved looks use `hnv-fitting-looks-v1` in browser storage for
+item IDs only. Download exports a labeled JPEG locally. Remove photo clears the canvas.
+
+### Updating the rack
+
+- Add only finished storefront WebP derivatives to `assets/fitting-room/`. Keep
+  originals and seller notes private. Use transparent fronts or a clean white backdrop.
+- Update `fitting-rack.js` with the public item ID, listed size, slot and photo proportions.
+  Add an optional calibration in `fitting-mesh.js` for a new silhouette. Check sleeves,
+  neckline, the hem, overlapping layers and manual placement on desktop and mobile.
+- When a piece sells, remove its rack entry, replace any featured look that points
+  to it, and remove unused artwork. Saved looks containing missing items are skipped.
+- Run `node --test tests/*.test.mjs` and `node build.mjs`. Serve `dist/client` over HTTP
+  with JavaScript and WebAssembly MIME types. Open the editor and check the Before toggle,
+  download, saved combinations, replacement photo and blocked-worker fallback.
+
+### Assets and attribution
+
+- [MoveNet Lightning Web](https://huggingface.co/onnx-community/movenet-lightning-web/tree/b3bef58ab3f8c766f9b6b5310493e623160c2998/onnx)
+  from ONNX Community on Hugging Face. The self-hosted model is the unchanged
+  `model_fp16.onnx`, served as `movenet-lightning.onnx`. The Apache 2.0 license
+  accompanies it in `assets/fitting-room/engine/`.
+- [ONNX Runtime Web 1.22.0](https://www.npmjs.com/package/onnxruntime-web/v/1.22.0)
+  uses the WASM-only ES module, single-threaded inference and its matching runtime.
+  The MIT license and third-party notices are in the same directory. These assets
+  load on first try-on and require no hosted inference account or API token.
+- The editorial photos are Holliewood & Vine’s AI-styled Red Zip, Flowers After Hours
+  and Check Please looks. The separate AI-styled fitting model wears plain black
+  basics. The shop cards use product photography. The Samples tab uses the existing
+  storefront catalog and links back to each sample’s details and attribution.

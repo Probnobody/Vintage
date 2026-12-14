@@ -7,7 +7,8 @@ import { occasions, renderOccasionPage } from "./occasion-pages.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 4173);
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream" };
+const engine = "/assets/fitting-room/engine/";
+const types = { ".mjs": "text/javascript", ".wasm": "application/wasm", ".onnx": "application/octet-stream", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream" };
 const worker = createRoomWorker();
 createServer(async (request, response) => {
   try {
@@ -33,6 +34,7 @@ createServer(async (request, response) => {
       response.end(request.method === "HEAD" ? undefined : page); return;
     }
     const file = path.resolve(root, `.${decodeURIComponent(url.pathname === "/" ? "/storefront.html" : url.pathname)}`);
+    if ([".mjs", ".wasm", ".onnx"].includes(path.extname(file)) && !file.startsWith(path.join(root, engine))) { response.writeHead(404); response.end(); return; }
     if (!file.startsWith(root + path.sep) || !["GET", "HEAD"].includes(request.method) || (!Object.hasOwn(types, path.extname(file)) || path.extname(file) === ".json" && url.pathname !== "/assets/demo/sources.json")) { response.writeHead(404); response.end(); return; }
     const info = await stat(file);
     if (!info.isFile()) { response.writeHead(404); response.end(); return; }

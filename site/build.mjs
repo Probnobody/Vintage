@@ -49,6 +49,12 @@ mkdirSync(output, { recursive: true });
 for (const file of [
   "storefront.html",
   "room.html",
+  "fitting-room.html",
+  "fitting-room.css",
+  "fitting-room.js",
+  "fitting-rack.js",
+  "fitting-mesh.js",
+  "fitting-pose.js",
   "hire.html",
   "type-review.html",
   "storefront.css",
