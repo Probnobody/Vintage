@@ -1,4 +1,6 @@
-import { pieces, looks, photos, sampleRack, combine } from "./fitting-rack.js";
+import { foreground } from "./fitting-shape.js";
+import { samplePose } from "./fitting-model.js";
+import { pieces, looks, photos, sampleRack, combine, styleWith, sizeGuide, dimensions, compareDimension } from "./fitting-rack.js";
 import { frame, landmarks, fabric, clamp } from "./fitting-mesh.js";
 
 const $ = id => document.getElementById(id);
@@ -8,6 +10,7 @@ const byId = id => catalog.find(p => p.id === id);
 const order = ["bottom","top","dress","jacket","necklace","hat","eyes","earrings","shoe","pair","bag"];
 const storageKey = "hnv-fitting-looks-v1";
 const url = p => p.ebay ? "https://www.ebay.com/itm/" + p.ebay : "storefront.html#item-" + p.id;
+let manual=false, front=null, layering=false, styled=null, displayed=pieces[0];
 let look = looks[0], category = "All", outfit = [], active = null, saved = [];
 let base = null, body = null, own = false, before = false, job = 0, cancelPose, drag, messageTimer, opening = 0;
 
@@ -63,7 +66,10 @@ function filter(value) {
   const items = catalog.filter(p => value === "All" ? !!p.ebay : p.category === value);
   $("total").textContent = items.length + (value === "Samples" ? " samples" : " pieces");
   $("rack").replaceChildren(...items.map(item => {
-    const b = button("", () => choose(item));
+    const b = button("", () => {
+      $("wardrobe").close();
+      choose(item,layering);
+    });
     b.dataset.id = item.id;
     b.className = "piece";
     const holder = el("span", "", "image");
@@ -79,6 +85,52 @@ for (const name of ["All","Tops","Bottoms","Dresses","Extras","Samples"]) {
   $("categories").append(button(name,() => filter(name)));
 }
 filter("All");
+function rackDialog(add) {
+  layering=add;
+  $("rack-heading").textContent=add ? "Add a layer" : "Choose a piece";
+  $("wardrobe").showModal();
+  $("wardrobe").scrollTop=0;
+}
+$("browse").onclick=$("pick-item").onclick=()=>rackDialog(false);
+$("layer-add").onclick=()=>rackDialog(true);
+$("try-feature").onclick=()=>{ $("wardrobe").close(); choose(byId(look.id),layering); };
+for(const item of pieces) {
+  const tile=button("",()=>choose(item),item.name+" · "+item.size);
+  tile.title=item.name+" · "+item.size;
+  tile.dataset.id=item.id;
+  tile.append(image(item.img));
+  $("quick").append(tile);
+}
+function cycle(step) {
+  const list=displayed.ebay ? pieces : catalog.filter(p=>!p.ebay);
+  choose(list[(list.findIndex(p=>p.id===displayed.id)+step+list.length)%list.length]);
+}
+$("prev").onclick=()=>cycle(-1);
+$("next").onclick=()=>cycle(1);
+function compareSizes() {
+  $("difference").textContent=compareDimension($("dimension").value,
+    $("stock").valueAsNumber,$("favorite").valueAsNumber,$("units").value);
+}
+function resetMeasurements() {
+  const listed=displayed.id==="denim" && $("dimension").value==="Inseam";
+  $("stock").value=listed ? ($("units").value==="in" ? "10" : "25.4") : "";
+  $("favorite").value="";
+  compareSizes();
+}
+$("stock").oninput=$("favorite").oninput=compareSizes;
+$("dimension").onchange=$("units").onchange=resetMeasurements;
+$("sizing").onclose=()=>{
+  $("stock").value=$("favorite").value="";
+  $("difference").textContent="";
+};
+$("size-help").onclick=()=>{
+  $("dimension").replaceChildren(...dimensions(displayed).map(name=>el("option",name)));
+  resetMeasurements();
+  $("size-name").textContent=displayed.name+" · "+displayed.size;
+  $("measure-guide").textContent=sizeGuide(displayed);
+  $("size-link").href=url(displayed);
+  $("sizing").showModal();
+};
 
 // Remove only edge-connected studio white when rendering a flat-lay. Preserve
 // interior highlights, light prints and unmodified images on each rack card.
@@ -125,7 +177,16 @@ function prepare(item,img) {
   const points=necklines[item.id];
   if (!points && !item.mask) return img;
   const c=item.mask ? matte(img) : document.createElement("canvas");
-  if (item.id==="wide-leg") c.getContext("2d").clearRect(.913*c.width,0,.087*c.width,.02*c.height);
+  if (item.id==="wide-leg") {
+    // Follow the top edge of the waistband. Leave the pocket flaps intact.
+    const g=c.getContext("2d");
+    g.beginPath();
+    for(const [x,y] of [[0,0],[0,.005],[.16,.005],[.52,.029],[.9,.024],[1,.04],[1,0]]) {
+      g.lineTo(x*c.width,y*c.height);
+    }
+    g.clearRect(.91*c.width,0,.09*c.width,.06*c.height);
+    g.save(); g.clip(); g.clearRect(0,0,c.width,c.height); g.restore();
+  }
   if (!points) return c;
   if (!item.mask) {
     c.width=img.width;
@@ -148,23 +209,30 @@ function detect(photo) {
   g.fillRect(0,0,192,192);
   g.imageSmoothingQuality = "high";
   g.drawImage(photo,(192-photo.width*r)/2,(192-photo.height*r)/2,photo.width*r,photo.height*r);
-  const pixels = new Uint8Array(g.getImageData(0,0,192,192).data.buffer);
+  const pose = new Uint8Array(g.getImageData(0,0,192,192).data.buffer);
+  c.width=c.height=256;
+  g.imageSmoothingQuality="high";
+  g.drawImage(photo,0,0,256,256);
+  const shape=g.getImageData(0,0,256,256).data;
   return new Promise(resolve => {
-    let worker;
-    const timer = setTimeout(() => finish(null),20000);
-    function finish(data) {
+    let worker, points;
+    const timer = setTimeout(() => finish(),30000);
+    function finish(mask) {
       clearTimeout(timer);
       worker?.terminate();
       cancelPose = null;
-      resolve(landmarks(data,photo.width,photo.height));
+      resolve({points,mask});
     }
-    cancelPose = () => finish(null);
+    cancelPose = () => finish();
     try {
       worker = new Worker(new URL("./fitting-pose.js",import.meta.url),{type:"module"});
-      worker.onmessage = e => finish(e.data);
-      worker.onerror = () => finish(null);
-      worker.postMessage(pixels,[pixels.buffer]);
-    } catch { finish(null); }
+      worker.onmessage = ({data}) => {
+        if(data.points) points=data.points;
+        else finish(data.mask);
+      };
+      worker.onerror = () => finish();
+      worker.postMessage({pose,shape},[pose.buffer,shape.buffer]);
+    } catch { finish(); }
   });
 }
 
@@ -191,7 +259,8 @@ async function readPhoto(file) {
   finally { if (file) URL.revokeObjectURL(src); }
 }
 
-const fresh = item => ({...byId(item.id), dx:0, dy:0, scale:100, stretch:100, tilt:0});
+const defaults={dx:0,dy:0,scale:100,stretch:100,tilt:0,drop:100,chest:100,waist:100,hips:100};
+const fresh = item => ({...byId(item.id),...defaults});
 async function start(file, items) {
   const request = ++opening;
   announce("Opening photo…");
@@ -202,6 +271,13 @@ async function start(file, items) {
   const id = ++job;
   cancelPose?.();
   base=photo;
+  manual=false;
+  front=null;
+  styled=null;
+  const source=$("source-photo");
+  source.width=photo.width;
+  source.height=photo.height;
+  source.getContext("2d").drawImage(photo,0,0);
   own=!!file;
   body=null;
   canvas.width=photo.width;
@@ -212,36 +288,39 @@ async function start(file, items) {
   drag=null;
   adjust(false);
   refresh();
-  window.scrollTo(0,0);
-  announce("Finding your pose on this device…");
-  const points = await detect(photo);
+  if(file) announce("Finding your outline on this device…");
+  const {points,mask}=file ? await detect(photo) : samplePose();
   if (id!==job) return;
-  body = frame(points,photo.width,photo.height);
-  announce(!points.length ? "Automatic placement unavailable. Drag a piece and use Adjust to fit it." :
-    !body.shoulders ? "Shoulders unclear. Drag each piece into place, or try a wider photo." :
-    !body.hips ? "Hips out of view. Try a full-length photo for bottoms." : "Pose found. Drag a piece to move it.", 6500);
+  body=frame(landmarks(points,photo.width,photo.height),photo.width,photo.height,mask);
+  front=foreground(photo,body,mask);
   refresh();
   for (const item of outfit) fit(item);
+  const warning=body.shoulders && body.hips && !body.profile && !body.bent
+    ? "Outline unclear. Check the position with Adjust." : "";
+  announce(warning,warning?6200:0);
 }
 function closeStudio() {
   job++;
   opening++;
   cancelPose?.();
-  base=body=active=drag=null;
+  base=body=front=active=drag=styled=null;
   own=before=false;
   outfit=[];
-  canvas.width=canvas.height=1;
+  for (const c of [canvas,$("source-photo")]) c.width=c.height=1;
   $("upload").value="";
   adjust(false);
   announce("");
   refresh();
+  start(null,[displayed]);
 }
+
 async function fit(item) {
   const img=image(item.img);
   try {
     await img.decode();
     if (!outfit.includes(item) || !body) return;
     const cut = prepare(item,img);
+    item.cut=cut;
     Object.assign(item,fabric(item,body,cut));
   } catch {
     if (!outfit.includes(item)) return;
@@ -251,18 +330,35 @@ async function fit(item) {
   }
   refresh();
 }
-function choose(item) {
+function choose(item,add=false) {
   if (!base) return start(null,[item]);
-  const existing=outfit.find(p => p.id === item.id);
-  if (existing) return remove(existing);
+  styled=null;
+  const existing=outfit.find(p=>p.id===item.id);
+  if(add && existing) return remove(existing);
   active=fresh(item);
-  outfit=combine(outfit,active);
+  outfit=add ? combine(outfit,active) : [active];
   before=false;
   adjust(false);
   refresh();
   if (body) fit(active);
 }
+$("style-it").onclick=()=>{
+  if(!active || !body) return;
+  if(styled) {
+    outfit=styled.outfit;
+    active=styled.active;
+    styled=null;
+  } else {
+    styled={outfit,active};
+    outfit=[active,...styleWith(active).map(fresh)];
+    outfit.slice(1).forEach(fit);
+  }
+  before=false;
+  adjust(false);
+  refresh();
+};
 function remove(item) {
+  styled=null;
   outfit=outfit.filter(p => p!==item);
   if (active===item) active=outfit.at(-1);
   before=false;
@@ -270,11 +366,36 @@ function remove(item) {
   refresh();
 }
 
+function placementIssue() {
+  if(!body || manual || !own || !outfit.length) return "";
+  const clothing=outfit.some(p=>["top","jacket","dress","bottom"].includes(p.slot));
+  if(!clothing) return "";
+  if(!body.points.length) return "Automatic placement unavailable. Try another photo or adjust the piece yourself.";
+  if(!body.shoulders) return "Shoulders unclear. Try a front-facing photo.";
+  if(body.bent) return "For a better preview, use a standing photo.";
+  const lower=outfit.some(p=>p.slot==="bottom" || p.slot==="dress");
+  if(lower && !body.hips) return "Include your waist and hips to see this piece.";
+  if(outfit.some(p=>p.id==="wide-leg") && !body.leg) return "Include your feet to place the jeans.";
+  return "";
+}
+$("another").onclick=()=>$("upload").click();
+$("manual").onclick=()=>{manual=true; refresh(); adjust(true);};
 function draw() {
   if (!base) return;
   ctx.drawImage(base,0,0);
-  if (before) return;
+  if (before || placementIssue()) return;
+  let restore=!!front;
+  function inFront() {
+    ctx.drawImage(front.hands,0,0);
+    if(!outfit.some(p=>p.slot==="jacket" || ["bailey","zara-midi"].includes(p.id))) {
+      ctx.drawImage(front.forearms,0,0);
+    }
+  }
   for (const p of sorted()) {
+    if(restore && order.indexOf(p.slot)>order.indexOf("jacket")) {
+      inFront();
+      restore=false;
+    }
     if (!p.layer) continue;
     ctx.save();
     ctx.translate(p.x+p.dx,p.y+p.dy);
@@ -286,85 +407,104 @@ function draw() {
     ctx.drawImage(p.layer,-p.layer.width/2,-p.layer.height/2);
     ctx.restore();
   }
+  if(restore) inFront();
 }
 function sorted() {
   return [...outfit].sort((a,b) => order.indexOf(a.slot)-order.indexOf(b.slot));
 }
 function refresh() {
-  document.documentElement.classList.toggle("editing",!!base);
-  $("editorial").hidden=!!base;
-  $("studio").hidden=$("wearing").hidden=!base;
-  $("mode").textContent=before ? "Before" : own ? "Your photo" : "AI-styled model";
+  displayed=active || displayed;
   $("add").querySelector("span").textContent=own ? "Change photo" : "Add your photo";
   $("remove-photo").hidden=!own;
-  $("example").hidden=!!base;
-  $("welcome").textContent=base ? "Layer pieces from the rack. Drag to move or adjust the fit." : "Pick a piece and see it on yourself or our model.";
-  for(const b of $("rack").children) pressed(b,outfit.some(p => p.id===b.dataset.id));
+  $("model-label").hidden=own;
+  for(const group of ["rack","quick"]) for(const b of $(group).children) {
+    pressed(b,outfit.some(p=>p.id===b.dataset.id));
+  }
+  $("piece-image").src=displayed.img;
+  $("piece-image").alt=displayed.name;
+  $("item-name").textContent=displayed.name;
+  $("item-size").textContent=displayed.size;
+  $("size-help").hidden=!displayed.ebay;
+  $("listing").href=url(displayed);
+  $("listing").textContent=displayed.ebay ? "View on eBay ↗" : "View sample ↗";
+  $("style-it").hidden=!active || (!styled && !styleWith(active).length);
+  $("style-it").textContent=styled ? "Undo styling" : "Style it";
+  pressed($("style-it"),!!styled);
+  const issue=placementIssue();
+  $("retake").hidden=!issue;
+  $("reason").textContent=issue;
   const ready=active && outfit.every(p => p.layer);
-  for(const id of ["save","compare","download-look","adjust"]) $(id).disabled=!ready;
-  $("download-look").disabled=!ready || before;
+  $("manual").disabled=!ready;
+  for(const id of ["save","compare","download-look","adjust"]) $(id).disabled=!ready || !!issue;
+  $("download-look").disabled=!ready || before || !!issue;
   $("compare").querySelector("span").textContent=before ? "After" : "Before";
   pressed($("compare"),before);
   $("clear").hidden=!active;
-  $("listing").hidden=!active;
+  $("style-it").disabled=!ready || (!!issue && !styled);
+  $("layers").hidden=outfit.length<2;
+  $("layer-add").textContent=active?"+ Add a layer":"Choose a piece";
+  $("save").setAttribute("aria-pressed",String(!!active && saved.some(ids=>ids.join()===sorted().map(p=>p.id).join())));
   $("layers").replaceChildren(...outfit.map(p => {
     const layer=el("div","","layer"+(active===p?" current":""));
-    const focus=button("",() => { active=p; before=false; refresh(); adjust(true); },"Adjust "+p.name);
+    const focus=button("",() => { active=p; before=false; refresh(); adjust(!placementIssue() && !!active.layer); },"Adjust "+p.name);
     focus.append(image(p.img),p.name);
     const del=button("",()=>remove(p),"Remove "+p.name);
     del.innerHTML='<svg><use href="#close"/></svg>';
     layer.append(focus,del);
     return layer;
   }));
-  if(active) {
-    $("listing").href=url(active);
-    $("listing").textContent=active.ebay ? "View on eBay" : "View sample";
-    const tip=looks.find(l=>l.id===active.id)?.tip;
-    $("hint").textContent=active.size+" · "+(tip || (active.ebay ? "Check listing for exact fit." : "Styling only"));
-  } else $("hint").textContent="Choose a piece below to try it on.";
   draw();
 }
 
-const controls=["scale","stretch","tilt"];
+const controls=["scale","stretch","tilt","drop","chest","waist","hips"];
+const zones=["drop","chest","waist","hips"];
 function adjust(open) {
   $("adjustments").hidden=!open;
   $("adjust").setAttribute("aria-expanded",String(open));
   if (!open || !active) return;
   $("adjust-name").textContent=active.name;
   for (const key of controls) {
+    $(key).parentElement.hidden=zones.includes(key) && (!active.ebay || active.slot==="eyes" ||
+      (key==="chest" && active.slot==="bottom"));
     $(key).value=active[key];
     $(key).nextElementSibling.value=active[key]+(key==="tilt"?"°":"%");
   }
 }
 for (const key of controls) $(key).oninput=() => {
   active[key]=Number($(key).value);
+  if(zones.includes(key)) Object.assign(active,fabric(active,body,active.cut));
   adjust(true);
   draw();
 };
-$("adjust").onclick=() => { before=false; refresh(); adjust($("adjustments").hidden); };
+$("adjust").onclick=() => {
+  before=false;
+  refresh();
+  adjust($("adjustments").hidden);
+  if(!$("adjustments").hidden) $("adjustments").scrollIntoView({block:"nearest"});
+};
 $("done").onclick=()=>adjust(false);
 $("reset").onclick=() => {
-  Object.assign(active,{dx:0,dy:0,scale:100,stretch:100,tilt:0});
+  Object.assign(active,defaults,fabric({...active,...defaults},body,active.cut));
   adjust(true);
   draw();
 };
 $("compare").onclick=()=>{ before=!before; adjust(false); refresh(); };
-$("clear").onclick=()=>{ outfit=[]; active=null; before=false; adjust(false); refresh(); };
+$("clear").onclick=()=>{ styled=null; outfit=[]; active=null; before=false; adjust(false); refresh(); };
 $("help").onclick=()=>$("tips").showModal();
 $("tips-add").onclick=()=>{ $("tips").close(); $("upload").click(); };
 $("add").onclick=()=>$("upload").click();
-$("example").onclick=()=>start(null,[byId(look.id)]);
-$("remove-photo").onclick=$("exit").onclick=closeStudio;
+$("pick-photo").onclick=()=>$("upload").click();
+$("remove-photo").onclick=closeStudio;
 $("upload").onchange=e=>{
   const file=e.target.files[0];
   e.target.value="";
-  if(file) start(file,outfit.length ? outfit : [byId(look.id)]);
+  if(file) start(file,outfit.length ? outfit : [displayed]);
 };
 for(const event of ["dragover","drop"]) window.addEventListener(event,e=>{
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault();
   if(event==="drop" && e.dataTransfer.files[0])
-    start(e.dataTransfer.files[0], outfit.length ? outfit : [byId(look.id)]);
+    start(e.dataTransfer.files[0], outfit.length ? outfit : [displayed]);
 });
 
 function position(e) {
@@ -385,7 +525,7 @@ function move(p,x,y) {
   draw();
 }
 canvas.onpointerdown=e=>{
-  if (!active?.layer || before || drag) return;
+  if (!active?.layer || before || placementIssue() || drag) return;
   const pos=position(e);
   active=sorted().reverse().find(p=>contains(p,pos)) || active;
   drag={id:e.pointerId,p:active,x:pos.x-active.dx,y:pos.y-active.dy};
@@ -400,7 +540,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 canvas.onkeydown=e=>{
-  if (!active?.layer || before) return;
+  if (!active?.layer || before || placementIssue()) return;
   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if (!delta) return;
   e.preventDefault();
@@ -450,6 +590,7 @@ $("save").onclick=()=>{
   const ids=sorted().map(p=>p.id);
   if (saved.some(s=>s.join()===ids.join())) return announce("This combination is already in Saved looks.",3500);
   saved.unshift(ids);
+  refresh();
   announce(store() ? "Outfit added to Saved looks." : "Saved for this session only.",3500);
 };
 function savedList() {
@@ -458,6 +599,7 @@ function savedList() {
     const use=button("",()=>{
       $("closet").close();
       if(!base) return start(null,items);
+      styled=null;
       outfit=items.map(fresh);
       active=outfit.at(-1);
       before=false;
@@ -468,14 +610,12 @@ function savedList() {
     },"Try on "+items.map(p=>p.name).join(", "));
     for (const p of items) use.append(image(p.img));
     use.append("Try on");
-    row.append(use,button("Delete",()=>{ saved.splice(index,1); store(); savedList(); },"Delete saved look "+(index+1)));
+    row.append(use,button("Delete",()=>{ saved.splice(index,1); store(); refresh(); savedList(); },"Delete saved look "+(index+1)));
     return row;
   }));
   if (!saved.length) $("saved-list").append(el("p","No looks yet. Try a piece and choose Save look to keep the combination here."));
 }
 $("saved").onclick=()=>{ savedList(); $("closet").showModal(); };
 const requested=byId(new URLSearchParams(location.search).get("try"));
-if (requested) {
-  filter(requested.category);
-  start(null,[requested]);
-}
+if (requested) filter(requested.category);
+start(null,[requested || displayed]);

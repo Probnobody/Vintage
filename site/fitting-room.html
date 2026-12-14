@@ -34,66 +34,95 @@
     </div>
   </header>
   <main>
-    <section id="mirror" aria-label="Fitting room preview">
-      <div id="editorial">
-        <img id="story" src="assets/fitting-room/red-zip.webp" alt="Red Zip. A brick-red jacket with wide-leg denim on a vintage shopping street." fetchpriority="high">
-        <span class="badge">AI-styled lookbook</span>
-        <div class="caption">
-          <div><h2 id="look">Red Zip</h2><a id="feature" target="_blank" rel="noopener noreferrer"></a></div>
-          <div id="edits" role="group" aria-label="Featured looks"></div>
+    <div class="heading">
+      <h1>The <em>fitting room</em></h1>
+      <div class="privacy"><svg><use href="#lock"/></svg>Your photo stays on this device. <button id="help">Photo tips</button></div>
+    </div>
+    <div class="workbench">
+      <section id="person">
+        <div class="label"><h2>Your photo</h2><button id="remove-photo" hidden>Remove photo</button><span id="model-label">AI-styled model</span></div>
+        <button id="pick-photo" class="stage" aria-label="Choose a full-length photo"><canvas id="source-photo" width="1024" height="1536"></canvas></button>
+        <input id="upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden>
+        <button class="action primary" id="add"><svg><use href="#photo"/></svg><span>Add your photo</span></button>
+      </section>
+      <section id="garment">
+        <div class="label"><h2>The piece</h2><button id="size-help">Check size</button></div>
+        <div class="stage product">
+          <button id="pick-item" aria-label="Browse all pieces"><img id="piece-image" alt=""></button>
+          <button id="prev" aria-label="Previous piece">‹</button><button id="next" aria-label="Next piece">›</button>
+          <div class="product-name"><strong id="item-name"></strong><div><span id="item-size"></span><a id="listing" target="_blank" rel="noopener noreferrer"></a></div></div>
         </div>
-      </div>
-      <div id="studio" hidden>
+        <button class="action" id="browse"><svg><use href="#hanger"/></svg>Browse pieces</button>
+      </section>
+      <section id="mirror" aria-label="Fitting room preview">
+        <div class="label"><h2>Your look</h2><button id="style-it" aria-pressed="false">Style it</button></div>
         <div class="stage">
           <canvas id="preview" width="1024" height="1536" tabindex="0" aria-label="Try-on preview. Drag the selected piece or move it with the arrow keys."></canvas>
-          <span id="mode" class="badge"></span>
-          <button id="exit" aria-label="Close preview and remove photo" title="Close and remove photo"><svg><use href="#close"/></svg></button>
-          <div id="adjustments" hidden>
-            <div class="row"><strong id="adjust-name"></strong><button id="reset">Reset</button><button id="done">Done</button></div>
-            <label>Size<input type="range" id="scale" min="25" max="260" value="100"><output for="scale"></output></label>
-            <label>Width<input type="range" id="stretch" min="50" max="160" value="100"><output for="stretch"></output></label>
-            <label>Tilt<input type="range" id="tilt" min="-90" max="90" value="0"><output for="tilt"></output></label>
-          </div>
+          <button id="compare" aria-pressed="false"><svg><use href="#compare-icon"/></svg><span>Before</span></button>
+          <button id="save" aria-label="Save look" title="Save look"><svg><use href="#heart"/></svg></button>
+          <div id="status" role="status" hidden></div>
+          <div id="retake" hidden><p id="reason"></p><button id="another">Choose photo</button><button id="manual">Place manually</button></div>
         </div>
         <div class="tools">
-          <button id="compare" aria-pressed="false"><svg><use href="#compare-icon"/></svg><span>Before</span></button>
           <button id="adjust" aria-expanded="false" aria-controls="adjustments"><svg><use href="#tune"/></svg>Adjust</button>
-          <button id="save"><svg><use href="#heart"/></svg>Save look</button>
           <button id="download-look"><svg><use href="#download"/></svg>Download</button>
         </div>
-      </div>
-      <div id="status" role="status" hidden></div>
-    </section>
-    <section id="wardrobe" aria-label="Choose a photo and pieces">
-      <div class="intro">
-        <h1>The <em>fitting room</em><svg viewBox="0 0 48 52" aria-hidden="true"><path d="M18 5Q20 26 35 26Q20 27 18 49Q16 27 1 26Q16 25 18 5ZM37 0Q38 11 46 11Q38 12 37 23Q36 12 28 11Q36 11 37 0Z"/></svg></h1>
-        <p id="welcome">Pick a piece and see it on yourself or our model.</p>
-        <div class="choices">
-          <input id="upload" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden>
-          <button class="primary" id="add"><svg><use href="#photo"/></svg><span>Add your photo</span></button>
-          <button id="example"><svg><use href="#person"/></svg>Use our model</button>
-          <button id="remove-photo" hidden>Remove photo</button>
-        </div>
-        <div class="privacy"><svg><use href="#lock"/></svg>Your photo stays on this device. <button id="help">Photo tips</button></div>
-      </div>
-      <section id="wearing" hidden aria-label="Your outfit">
-        <div class="row"><h2>Your look</h2><button id="clear">Clear outfit</button></div>
-        <div id="layers"></div>
-        <div class="row" id="active-info"><p id="hint"></p><a id="listing" target="_blank" rel="noopener noreferrer"></a></div>
       </section>
-      <div class="rack-heading"><h2><svg><use href="#hanger"/></svg>The rack</h2><span id="total"></span></div>
-      <div id="categories" role="group" aria-label="Filter the rack"></div>
-      <div id="rack"></div>
-      <p class="fine">Try-on previews layer photos of each piece over your image. Check the listing for measurements, condition and availability. Samples are for styling only.</p>
-    </section>
+    </div>
+    <div id="adjustments" hidden>
+      <div class="row"><strong id="adjust-name"></strong><button id="reset">Reset</button><button id="done">Done</button></div>
+      <div id="sliders">
+        <label>Size<input type="range" id="scale" min="25" max="260" value="100"><output for="scale"></output></label>
+        <label>Width<input type="range" id="stretch" min="50" max="160" value="100"><output for="stretch"></output></label>
+        <label>Length<input type="range" id="drop" min="65" max="140" value="100"><output for="drop"></output></label>
+        <label>Chest<input type="range" id="chest" min="65" max="145" value="100"><output for="chest"></output></label>
+        <label>Waist<input type="range" id="waist" min="65" max="145" value="100"><output for="waist"></output></label>
+        <label>Hips<input type="range" id="hips" min="65" max="145" value="100"><output for="hips"></output></label>
+        <label>Tilt<input type="range" id="tilt" min="-90" max="90" value="0"><output for="tilt"></output></label>
+      </div>
+    </div>
+    <div class="outfit">
+      <div id="layers"></div><button id="layer-add">+ Add a layer</button>
+      <button id="clear">Clear outfit</button>
+      <span class="fine">Visual preview only. Check measurements for fit.</span>
+    </div>
+    <div id="quick" aria-label="Try another piece"></div>
   </main>
+  <dialog id="wardrobe" aria-labelledby="rack-heading">
+    <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
+    <div class="rack-heading"><h2 id="rack-heading">Choose a piece</h2><span id="total"></span></div>
+    <div id="categories" role="group" aria-label="Filter the rack"></div>
+    <div id="rack"></div>
+    <section id="editorial" aria-label="Outfit inspiration">
+      <img id="story" alt="">
+      <div class="caption"><small>AI-styled lookbook</small><h2 id="look"></h2><a id="feature" target="_blank" rel="noopener noreferrer"></a>
+        <div id="edits" role="group" aria-label="Featured looks"></div>
+        <button id="try-feature">Try this piece</button>
+      </div>
+    </section>
+  </dialog>
+  <dialog id="sizing" aria-labelledby="size-title">
+    <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
+    <h2 id="size-title">Check size</h2>
+    <p id="size-name"></p>
+    <p id="measure-guide"></p>
+    <div class="measure">
+      <label>Measurement<select id="dimension"></select></label>
+      <label>Units<select id="units"><option value="in">Inches</option><option value="cm">Centimeters</option></select></label>
+      <label>Shop piece<input type="number" inputmode="decimal" min="0.01" step="any" id="stock" placeholder="From listing"></label>
+      <label>Your piece<input type="number" inputmode="decimal" min="0.01" step="any" id="favorite" placeholder="Measured flat"></label>
+    </div>
+    <p id="difference" role="status"></p>
+    <p>The preview adjusts to your photo. The size for sale stays the same. Ask the seller for missing measurements.</p>
+    <a id="size-link" target="_blank" rel="noopener noreferrer">Open the listing ↗</a>
+  </dialog>
   <dialog id="tips" aria-labelledby="tips-title">
     <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
     <h2 id="tips-title">Photo tips</h2>
-    <p>Stand facing the camera in good light, with your hands clear of your hips. Wear close-fitting clothes. Include your feet for a full look.</p>
-    <p>Choose a solo photo up to 20 MB. Try JPEG, PNG or WebP. Drag any piece to move it and use Adjust to refine the size and angle.</p>
-    <p>The fitting room uses on-device pose detection. Only the pieces in a saved look are remembered. Download a picture to keep a copy yourself.</p>
-    <button class="primary" id="tips-add">Add your photo</button>
+    <p>Use a well-lit photo of just you, facing forward. Stand with your feet in view and your hands clear of your hips. Close-fitting clothes help the preview follow your shape.</p>
+    <p>Choose JPEG, PNG or WebP up to 20 MB. Your photo works across the rack. Drag an item to move it or use Adjust to refine individual areas.</p>
+    <p>Remove photo returns to our model. Saved looks remember only the pieces. Download keeps a copy of the preview on your device.</p>
+    <button class="action primary" id="tips-add">Add your photo</button>
   </dialog>
   <dialog id="closet" aria-labelledby="closet-title">
     <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>

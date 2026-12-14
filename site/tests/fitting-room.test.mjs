@@ -3,8 +3,9 @@ import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import vm from "node:vm";
 import test from "node:test";
-import { pieces, looks, sampleRack, combine } from "../fitting-rack.js";
-import { landmarks, frame, placement } from "../fitting-mesh.js";
+import { pieces, looks, sampleRack, combine, styleWith, sizeGuide, dimensions, compareDimension } from "../fitting-rack.js";
+import { landmarks, frame, placement, rowWidth, rowHeight } from "../fitting-mesh.js";
+import { samplePose } from "../fitting-model.js";
 
 const asset = file => new URL("../" + file, import.meta.url);
 const read = file => readFileSync(asset(file), "utf8");
@@ -75,14 +76,93 @@ test("production includes fitting assets and pinned, same-origin inference", () 
   assert.doesNotMatch(worker,/https?:\/\//);
   assert.match(read("storefront.html"),/href="fitting-room.html"/);
   assert.match(read("catalog.js"),/fitting-room\.html\?try=/);
-  for (const file of ["fitting-room.html","fitting-room.css","fitting-room.js","fitting-pose.js","fitting-mesh.js","fitting-rack.js"]) {
+  for (const file of ["fitting-room.html","fitting-room.css","fitting-room.js","fitting-pose.js","fitting-mesh.js","fitting-rack.js","fitting-shape.js","fitting-model.js"]) {
     assert.ok(read("build.mjs").includes('"'+file+'"'));
   }
   for (const [file,digest] of [
     ["movenet-lightning.onnx","bc8caeb8e96c60a728ff8e1c891f178341af88bf530324639283148e305c4a86"],
+    ["selfie-multiclass.onnx","35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0"],
     ["ort-wasm-simd-threaded.wasm","71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4"]
   ]) {
     const bytes=readFileSync(asset("assets/fitting-room/engine/"+file));
     assert.equal(createHash("sha256").update(bytes).digest("hex"),digest);
   }
+});
+
+test("each shop piece offers a compatible styling suggestion and measurement guidance", () => {
+  for(const item of pieces) {
+    const others=styleWith(item);
+    assert.ok(others.length>0);
+    assert.ok(others.every(p=>p.ebay && p.id!==item.id));
+    assert.equal(others.reduce(combine,[item]).length,1+others.length);
+    assert.doesNotMatch(sizeGuide(item),/undefined/);
+  }
+  assert.deepEqual(styleWith(samples[0]),[]);
+});
+
+const portrait=(chest,waist,hips)=>{
+  const pts=[];
+  for(const [i,x,y] of [[5,158,45],[6,98,45],[11,146,120],[12,110,120],
+      [13,145,170],[14,111,170],[15,144,220],[16,112,220]]) {
+    pts[i]={x,y,score:.96};
+  }
+  const mask=new Uint8Array(256*256);
+  for(let y=40;y<140;y++) {
+    const half=(y<80 ? chest : y<106 ? waist : hips)/2;
+    mask.fill(4,y*256+128-half,y*256+128+half);
+  }
+  return frame(pts,256,256,mask);
+};
+
+test("the same shoulder landmarks can have different visible chest, waist and hip widths", () => {
+  const reference=portrait(60,50,70);
+  for(const [index,level] of [.30,.61,1].entries()) {
+    const widths=[60,50,70];
+    widths[index]+=20;
+    const other=portrait(...widths);
+    assert.equal(other.span,reference.span);
+    assert.ok(rowWidth(other,{},level)>rowWidth(reference,{},level)+10);
+    for(const t of [.30,.61,1]) if(t!==level) {
+      assert.ok(Math.abs(rowWidth(reference,{},t)-rowWidth(other,{},t))<.01);
+    }
+  }
+});
+
+test("waist adjustment does not change hips or hem, and length keeps the waistband fixed", () => {
+  const b=portrait(70,50,86), jeans=pieces.find(p=>p.id==="wide-leg");
+  const wider={...jeans,waist:115}, longer={...jeans,drop:115};
+  assert.equal(rowWidth(b,wider,1),rowWidth(b,jeans,1));
+  assert.ok(rowWidth(b,wider,.61)>rowWidth(b,jeans,.61));
+  assert.equal(rowHeight(b,jeans,0),rowHeight(b,longer,0));
+  assert.equal(rowHeight(b,jeans,1),rowHeight(b,wider,1));
+  assert.equal(rowHeight(b,jeans,1),216);
+  assert.ok(rowHeight(b,longer,1)>rowHeight(b,jeans,1));
+});
+
+test("unclear outlines fall back to joint positions and seated legs are flagged",()=>{
+  const b=portrait(70,55,70);
+  const empty=frame(b.points,256,256,new Uint8Array(65536));
+  assert.equal(empty.profile,undefined);
+  assert.ok(Number.isFinite(rowWidth(empty,{},.6)));
+  b.points[13].y=124;
+  const seated=frame(b.points,256,256);
+  assert.ok(seated.bent);
+  assert.equal(seated.leg,undefined);
+});
+
+test("bundled sample landmarks and semantic mask produce usable independent anchors",()=>{
+  const {mask,points}=samplePose();
+  assert.equal(mask.length,65536);
+  assert.ok(mask.every(v=>v<6));
+  const body=frame(landmarks(points,1024,1536),1024,1536,mask);
+  assert.ok(body.shoulders && body.hips && body.leg && body.profile);
+  assert.ok(body.profile.hip>body.profile.middle);
+});
+
+test("compare only dimensions supplied in the same unit, without assuming physical fit",()=>{
+  for(const piece of pieces) assert.ok(dimensions(piece).length);
+  assert.equal(compareDimension("Waist laid flat",15.5,16,"in"),"The shop piece is 0.5 in narrower here.");
+  assert.equal(compareDimension("Inseam",25.4,24,"cm"),"The shop piece is 1.4 cm longer here.");
+  assert.equal(compareDimension("Inseam",10,10,"in"),"Both pieces have the same measurement here.");
+  for(const value of [NaN,0,-2,Infinity]) assert.equal(compareDimension("Length",10,value,"in"),"");
 });

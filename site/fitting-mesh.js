@@ -1,3 +1,4 @@
+import { proportions } from "./fitting-shape.js";
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
 const distance = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
@@ -17,7 +18,7 @@ export function landmarks(tensor, w, h) {
   }));
 }
 
-export function frame(points,w,h) {
+export function frame(points,w,h,mask) {
   const shoulders = pair(points[5],points[6]);
   const eyes = pair(points[1],points[2]);
   const [a,b] = shoulders ? leftFirst(points[5],points[6]) : [];
@@ -27,14 +28,15 @@ export function frame(points,w,h) {
   const hips = pair(points[11],points[12]);
   const [c,d] = hips ? leftFirst(points[11],points[12]) : [];
   const waist = hips ? mid(c,d) : {x:neck.x,y:neck.y+span*1.48};
-  const torso = clamp(distance(neck,waist), span*1.04, span*1.95);
-  const breadth = hips ? clamp(distance(c,d)*1.49,span*.92,span*1.28) : span;
+  const torso = clamp(distance(neck,waist), span*.84, span*2.35);
+  const breadth = hips ? clamp(distance(c,d)*1.49,span*.73,span*1.65) : span;
   const face = eyes ? mid(e,f) : {x:neck.x,y:neck.y-.65*span};
   const faceWidth = eyes ? clamp(distance(e,f)*2.95,w*.035,w*.96) : span*.58;
-  return {points, shoulders, eyes, hips, neck, waist, span, torso, breadth, face, faceWidth,
+  const body={points, shoulders, eyes, hips, neck, waist, span, torso, breadth, face, faceWidth,
     shoulderAngle: shoulders ? clamp(tilt(a,b),-.45,.45) : 0,
     hipAngle: hips ? clamp(tilt(c,d),-.35,.35) : 0,
     eyeAngle: eyes ? tilt(e,f) : 0, w, h};
+  return Object.assign(body,proportions(body,mask));
 }
 
 export function placement(item,body,aspect) {
@@ -91,13 +93,13 @@ const sections = {
   ],
   "zara-floral": [
     [0,.4,.64,.53], [.13,.08,.92,1.28], [.3,.16,.81,1.07],
-    [.43,.24,.75,.95], [.64,.15,.87,1.36], [1,0,1,1.73]
+    [.43,.24,.75,1], [.64,.15,.87,1.41], [1,0,1,1.73]
   ],
   "zara-knit": [
     [0,.25,.67,.41], [.12,.16,.94,.85], [.18,0,1,1.06],
     [.45,.06,.98,1], [.75,.11,.98,.98], [1,.17,.95,1.14]
   ],
-  "wide-leg": [[0,.08,.91,1.02], [.21,.06,.93,1.33], [.4,.03,.95,1.43], [.76,.01,.98,1.55], [1,0,1,1.63]],
+  "wide-leg": [[0,.08,.91,1.055], [.21,.06,.93,1.29], [.34,.04,.945,1.39], [.46,.03,.96,1.43], [.64,.018,.972,1.49], [.80,.01,.98,1.53], [1,0,1,1.59]],
   polka: [[0,.3,.74,.98], [.24,.19,.83,1.22], [.5,.08,.92,1.41], [1,0,1,1.57]],
   denim: [[0,.2,.83,1.02], [.33,.12,.9,1.29], [.67,.03,.97,1.43], [1,0,1,1.46]],
   "zara-stripe": [[0,.24,.85,1.05], [.27,.15,.89,1.26], [.54,.07,.93,1.38], [1,0,1,1.45]],
@@ -107,18 +109,52 @@ const sections = {
   wilsons: [[0,.15,.91,1], [.28,.05,.99,1.29], [.6,.03,.99,1.32], [1,0,1,1.28]]
 };
 
+// Interpolate independent widths through the actual garment section heights.
+// Section factors preserve the original cut, including flared hems.
+export function rowWidth(body,item,level) {
+  const {span,breadth,profile}=body;
+  const curve=(chest,waist,hips)=>{
+    if(level<=.30) return span+(chest-span)*clamp(level/.30,0,1);
+    if(level<=.61) return chest+(waist-chest)*(level-.30)/.31;
+    return waist+(hips-waist)*clamp((level-.61)/.39,0,1);
+  };
+  const fallback=t=>span+(breadth-span)*t;
+  const chest=profile ? profile.chest*1.04 : fallback(.30);
+  const waist=profile ? profile.middle*1.075 : fallback(.61);
+  const hips=profile ? profile.hip*.855 : breadth;
+  return curve(chest*(item.chest??100)/100,waist*(item.waist??100)/100,hips*(item.hips??100)/100);
+}
+
+export function rowHeight(body,item,v) {
+  const bottom=item.slot==="bottom";
+  const top=(bottom?body.waist.y:body.neck.y)+body.torso*item.offset;
+  let y=top+body.torso*v*item.length;
+  if(body.leg && (bottom || item.slot==="dress") && y>body.waist.y) {
+    const factor=item.id==="wide-leg" ? .96/(item.offset+item.length) : .62;
+    y=body.waist.y+(y-body.waist.y)*body.leg*factor/body.torso;
+  }
+  return top+(y-top)*(item.drop??100)/100;
+}
+
 function anchors(item,body,section) {
   const [v,left,right,width,sleeve=0,lBody,rBody,lArm=lBody,rArm=rBody]=section;
-  const {points,neck,waist,span,torso,breadth}=body;
+  const {points,neck,waist,span,torso}=body;
   const bottom=item.slot==="bottom";
   const drop=item.offset+v*item.length;
-  const t=bottom ? 1 : clamp(drop,0,1);
-  const y=(bottom ? waist.y : neck.y) + torso*drop;
+  const level=bottom ? 1+drop : drop;
+  const t=clamp(level,0,1);
+  const y=rowHeight(body,item,v);
   const center=neck.x+(waist.x-neck.x)*t;
   const angle=body.shoulderAngle*(1-t)+body.hipAngle*t;
-  const unit=span+(breadth-span)*t;
+  const unit=rowWidth(body,item,level);
   const half=unit*width/2;
-  const middle=lBody ? (lBody+rBody)/2 : (left+right)/2;
+  // Split the two denim panels along the photographed inseam, only below
+  // the rise. The gap opens gradually with the distance between the ankles.
+  const split=item.id==="wide-leg" && !!body.leg;
+  const seamX = split ? ({.34:.455,.46:.46,.64:.495,.80:.523,1:.526})[v] : null;
+  const middle=seamX ?? (lBody ? (lBody+rBody)/2 : (left+right)/2);
+  const gap=split ? clamp((Math.abs(points[15].x-points[16].x)-span*.33)*.16,0,.105*span) *
+    clamp((v-.36)/.55,0,1) : 0;
   const sourceHalf=(right-left)/2;
   const row=[];
   // Use the actual arm positions when the wrists and elbows are visible.
@@ -128,13 +164,13 @@ function anchors(item,body,section) {
     const shoulder=points[5+side], elbow=points[7+side], wrist=points[9+side];
     let shift=0;
     if (sleeve && drop<1.15 && body.shoulders && pair(elbow,wrist)) {
-      const [a,b]=y<elbow.y ? [shoulder,elbow] : [elbow,wrist];
+      const [a,b]=y<elbow.y || wrist.y<=elbow.y+.14*torso ? [shoulder,elbow] : [elbow,wrist];
       const f=clamp((y-a.y)/Math.max(1,b.y-a.y),0,1);
       shift=clamp(a.x+(b.x-a.x)*f-center-sign*(half-unit*sleeve/2),-.46*span,.46*span)*clamp(drop*2.6,0,1);
     }
     const fade=item.id==="wide-leg" ? clamp((v-.4)*2,0,1) : 0;
     const ankle=points[15+side];
-    const leg=fade && visible(ankle) ? clamp(ankle.x-center-sign*.36*span,-.35*span,.35*span)*fade : 0;
+    const leg=fade && visible(ankle) && body.leg ? clamp(ankle.x-center-sign*.36*span,-.21*span,.21*span)*fade : 0;
     const seam=sleeve ? clamp(1-2*sleeve/width,.46,.87) : .62;
     const inner=sign<0 ? lBody : rBody;
     const arm=sign<0 ? lArm : rArm;
@@ -149,8 +185,8 @@ function anchors(item,body,section) {
       [1+Math.abs(out-edge)/sourceHalf,1,out]
     ];
     for(const [ratio,weight,u] of knots) {
-      if(sign===1 && !ratio) continue;
-      const dx=sign*ratio*half;
+      if(sign===1 && !ratio && !split) continue;
+      const dx=sign*(ratio*half+gap*Math.max(0,1-ratio));
       row.push({u,v,x:center+dx+shift*weight+leg*Math.min(1,2*ratio), y:y+angle*dx});
     }
   }
@@ -183,14 +219,17 @@ function triangle(ctx, img, a,b,c) {
 export function fabric(item,body,img) {
   const box=placement(item,body,img.width/img.height);
   const {x,y,w,h,angle}=box;
+  const maxWidth=sections[item.id] ? Math.max(w,body.profile?.hip||0,body.span) : w;
   const layer=document.createElement("canvas");
   // Limit memory even with a tightly cropped portrait.
-  layer.width=Math.min(2200,Math.ceil(1.75*w+.55*h));
-  layer.height=Math.min(2400,Math.ceil(1.28*h+.55*w));
+  layer.width=Math.min(2200,Math.ceil(2.18*maxWidth+.55*h));
+  layer.height=Math.min(2400,Math.ceil(1.3*Math.max(h,sections[item.id]?rowHeight(body,item,1)-rowHeight(body,item,0):0)+.55*w));
   const ctx=layer.getContext("2d");
+  // Center the offscreen buffer on the actual hem so length corrections stay visible.
+  const pivotY=sections[item.id]?(rowHeight(body,item,0)+rowHeight(body,item,1))/2:y;
   ctx.translate(layer.width/2,layer.height/2);
   if (sections[item.id]) {
-    ctx.translate(-x,-y);
+    ctx.translate(-x,-pivotY);
     let prev;
     for(const section of sections[item.id]) {
       const row=anchors(item,body,section).map(pt => ({...pt,u:pt.u*img.width,v:pt.v*img.height}));
@@ -210,5 +249,5 @@ export function fabric(item,body,img) {
     ctx.rotate(angle);
     ctx.drawImage(img,-w/2,-h/2,w,h);
   }
-  return {layer,x,y};
+  return {layer,x,y:pivotY};
 }

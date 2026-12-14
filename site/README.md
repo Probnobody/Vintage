@@ -46,17 +46,37 @@ The rack is a curated snapshot of 18 shop pieces, separate from the 12 illustrat
 fashion samples. Each shop piece links to its individual eBay listing for price,
 measurements and availability. The fitting room does not change the sample bag or checkout.
 
-Choose a front-facing photo or try the AI-styled model. A single-use worker estimates
-landmarks locally. An adjustable canvas mesh follows the pose using the actual garment
-photographs. The result is a styling preview. It cannot determine whether an item fits,
-simulate cloth physics or remove the clothes underneath. Straight-on photos with arms
-clear of the torso work best. Drag an item or focus the preview and use the arrow keys.
-Use Adjust to reset, resize or turn the selected piece. If detection fails, the editor
-keeps manual controls available.
+Start with the sample or select a solo, front-facing photo. Use the arrows or thumbnails
+to replace the selection, **Add a layer** to build an outfit and **Style it** to preview a
+curated pairing. Undo styling restores the prior combination. The same photo stays in
+place while changing pieces. Saved looks store product IDs only.
 
-The worker receives a 192 × 192 image and terminates after detection. There is no
-photo upload endpoint. Saved looks use `hnv-fitting-looks-v1` in browser storage for
-item IDs only. Download exports a labeled JPEG locally. Remove photo clears the canvas.
+A browser worker runs MoveNet on a letterboxed 192 × 192 view and MediaPipe on a
+256 × 256 RGB view. The garment mesh follows shoulder, elbow, hip and ankle positions.
+Where enough continuous clothing pixels are visible, it adapts the chest, waist and
+hip widths independently. The clothing outline can include a loose shirt or skirt.
+A foreground mask keeps visible hands, hair and raised forearms in front of clothing.
+Visible ankle positions guide the denim hem and separation along the inseam.
+
+This is a visual overlay. It cannot simulate fabric stretch, erase the original outfit,
+infer real measurements or guarantee that a piece will fit. A standing, well-lit
+portrait with hands clear of the torso and fitted clothing works best. For unclear
+outlines the preview uses joint positions. Missing landmarks or seated poses may
+prompt for a new photo or manual placement. Adjust includes local width controls
+for the shop clothing. Drag to position a piece or use the arrow keys.
+
+**Check size** compares the same dimension on two garments measured in the same
+unit. The inputs clear on close, dimension changes and unit changes. Only the Levi’s
+shorts have a prefilled listed inseam. Keep other fields empty until a listing or
+a measurement of the actual item supports the value.
+
+All image inference happens on the device. The example uses cached points and labels
+for the public model in `fitting-model.js`. When replacing that asset, regenerate the
+51 MoveNet coordinates and scores and the 256 × 256 row-major label map. The map uses
+base64-encoded pairs of run length and label. Only a selected personal photo triggers
+the model downloads. The worker terminates after inference. There is no photo upload
+endpoint. Browser storage under `hnv-fitting-looks-v1` contains only item IDs.
+Download exports a labeled JPEG locally. Remove photo returns to the shop model.
 
 ### Updating the rack
 
@@ -66,7 +86,7 @@ item IDs only. Download exports a labeled JPEG locally. Remove photo clears the 
   Add an optional calibration in `fitting-mesh.js` for a new silhouette. Check sleeves,
   neckline, the hem, overlapping layers and manual placement on desktop and mobile.
 - When a piece sells, remove its rack entry, replace any featured look that points
-  to it, and remove unused artwork. Saved looks containing missing items are skipped.
+  to it, update the styling suggestions and remove unused artwork. Saved looks containing missing items are skipped.
 - Run `node --test tests/*.test.mjs` and `node build.mjs`. Serve `dist/client` over HTTP
   with JavaScript and WebAssembly MIME types. Open the editor and check the Before toggle,
   download, saved combinations, replacement photo and blocked-worker fallback.
@@ -77,6 +97,9 @@ item IDs only. Download exports a labeled JPEG locally. Remove photo clears the 
   from ONNX Community on Hugging Face. The self-hosted model is the unchanged
   `model_fp16.onnx`, served as `movenet-lightning.onnx`. The Apache 2.0 license
   accompanies it in `assets/fitting-room/engine/`.
+- [MediaPipe Selfie Multiclass](https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/tree/6db8421a7150ac20558f2c24675078eb3a1a04d0/onnx)
+  © Google LLC. The ONNX conversion by senty-au is served unchanged as
+  `selfie-multiclass.onnx` with the Apache 2.0 license in the engine folder.
 - [ONNX Runtime Web 1.22.0](https://www.npmjs.com/package/onnxruntime-web/v/1.22.0)
   uses the WASM-only ES module, single-threaded inference and its matching runtime.
   The MIT license and third-party notices are in the same directory. These assets

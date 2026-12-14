@@ -54,6 +54,8 @@ for (const file of [
   "fitting-room.js",
   "fitting-rack.js",
   "fitting-mesh.js",
+  "fitting-shape.js",
+  "fitting-model.js",
   "fitting-pose.js",
   "hire.html",
   "type-review.html",

@@ -54,3 +54,57 @@ export function combine(current, piece) {
   const conflicts = { dress: ["top", "bottom"], bottom: ["dress"], top: ["dress"], shoe: ["pair"], pair: ["shoe"] };
   return [...current.filter(p => p.slot !== piece.slot && !conflicts[piece.slot]?.includes(p.slot)), piece];
 }
+
+// Styling suggestions by product ID, independent of tagged size and availability.
+const companions = {
+  "paul-harris":["wide-leg"], "wide-leg":["paul-harris"],
+  "zara-floral":["oval-frames"], "pink-frames":["bailey","denim"],
+  bailey:["denim"], denim:["bailey"], "rachel-roy":["zara-knit"],
+  "zara-knit":["pendleton"], "karin-stevens":["wilsons"], wilsons:["karin-stevens"],
+  "pierre-cardin":["zara-stripe"], "zara-stripe":["pierre-cardin"],
+  "oval-frames":["zara-floral"], "zara-midi":["pink-frames"],
+  pendleton:["zara-knit"], jantzen:["ugg"], ugg:["jantzen"], polka:["zara-knit"]
+};
+
+export function styleWith(item) {
+  return (companions[item.id] || []).map(id=>pieces.find(p=>p.id===id)).filter(Boolean);
+}
+
+export function sizeGuide(item) {
+  if(item.slot==="eyes") return "Compare frame width, bridge and temple length with glasses you wear.";
+  const checks={
+    bottom:["wide-leg","denim","polka","zara-stripe"].includes(item.id)
+      ? "waistband, rise, hip width and inseam" : "waistband, hip width and waist-to-hem length",
+    top:"chest width, shoulder width and length",
+    jacket:"chest width, shoulders and sleeve length over the layers you usually wear",
+    dress:"chest width, waist, hips and shoulder-to-hem length"
+  };
+  return "Lay a similar piece you love flat. Compare its "+checks[item.slot]+
+    " with the listing, using the same units and measuring points."+
+    (item.id==="denim" ? " The Levi’s shorts are listed with a 10-inch inseam." : "");
+}
+
+// Compare like-for-like dimensions of two garments. No body measurements or
+// fits/doesn't-fit predictions are inferred from photos or tag conversions.
+export function dimensions(item) {
+  const options={
+    eyes:["Frame width","Temple length","Bridge width"],
+    jacket:["Chest width","Shoulder width","Sleeve length","Length"],
+    top:["Chest width","Shoulder width","Length"],
+    dress:["Chest width","Waist laid flat","Hip width","Length"],
+    bottom:["Waist laid flat","Hip width","Length"]
+  };
+  if(["wide-leg","denim","polka","zara-stripe"].includes(item.id)) {
+    return ["Inseam","Waist laid flat","Rise","Hip width"];
+  }
+  return options[item.slot] || [];
+}
+
+export function compareDimension(label,stock,favorite,unit) {
+  if(!Number.isFinite(stock) || !Number.isFinite(favorite) || stock<=0 || favorite<=0) return "";
+  const delta=Math.round((stock-favorite)*100)/100;
+  if(!delta) return "Both pieces have the same measurement here.";
+  const width=/width|flat/i.test(label);
+  const word=width ? (delta>0?"wider":"narrower") : (delta>0?"longer":"shorter");
+  return "The shop piece is "+Math.abs(delta)+" "+unit+" "+word+" here.";
+}
