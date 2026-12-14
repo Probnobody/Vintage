@@ -38,6 +38,8 @@ function shipAsset(file) {
   // Ship the selected sample photographs and the existing public 3D showroom.
   // Keep raw downloads, unselected alternatives and the cutout lab out of the build.
   const relative = path.relative(path.join(root, "assets"), file).split(path.sep);
+  // The previous photo editor and its inference assets stay out of the lookbook.
+  if (relative[0] === "fitting-room" && ["engine", "model.webp"].includes(relative[1])) return false;
   if (relative[0] === "demo" && relative.length > 1 && !["models", "vendor"].includes(relative[1]) && !sampleAssets.has(relative[1])) return false;
   const name = path.basename(file);
   if (/^IMG_\d+--(?:1920|3840)\.webp$/.test(name)) return largePhotos.has(name);
@@ -53,10 +55,7 @@ for (const file of [
   "fitting-room.css",
   "fitting-room.js",
   "fitting-rack.js",
-  "fitting-mesh.js",
-  "fitting-shape.js",
-  "fitting-model.js",
-  "fitting-pose.js",
+  "fitting-looks.js",
   "hire.html",
   "type-review.html",
   "storefront.css",

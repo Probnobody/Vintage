@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import vm from "node:vm";
 import test from "node:test";
 import { pieces, looks, sampleRack, combine, styleWith, sizeGuide, dimensions, compareDimension } from "../fitting-rack.js";
+import { portraits } from "../fitting-looks.js";
 import { landmarks, frame, placement, rowWidth, rowHeight } from "../fitting-mesh.js";
 import { samplePose } from "../fitting-model.js";
 
@@ -71,14 +72,41 @@ test("body, face and leg anchors follow the detected person away from the center
   assert.ok(boxFor("bottom").y>boxFor("jacket").y);
 });
 
-test("production includes fitting assets and pinned, same-origin inference", () => {
-  const worker=read("fitting-pose.js");
-  assert.doesNotMatch(worker,/https?:\/\//);
-  assert.match(read("storefront.html"),/href="fitting-room.html"/);
-  assert.match(read("catalog.js"),/fitting-room\.html\?try=/);
-  for (const file of ["fitting-room.html","fitting-room.css","fitting-room.js","fitting-pose.js","fitting-mesh.js","fitting-rack.js","fitting-shape.js","fitting-model.js"]) {
-    assert.ok(read("build.mjs").includes('"'+file+'"'));
+test("every piece opens on a reviewed portrait, separate from product photography", () => {
+  assert.deepEqual(Object.keys(portraits).sort(), pieces.map(p => p.id).sort());
+  const originals = new Set(pieces.map(p => p.img));
+  for (const piece of pieces) {
+    const views = portraits[piece.id];
+    assert.ok(views.length > 0, piece.id);
+    assert.equal(new Set(views.map(view => view.label)).size, views.length);
+    assert.equal(new Set(views.map(view => view.src)).size, views.length);
+    for (const { src, label, description } of views) {
+      assert.ok(label && description);
+      assert.match(src, /^assets\/fitting-room\/(looks\/)?[a-z-]+\.webp$/);
+      assert.ok(!originals.has(src) && existsSync(asset(src)), src);
+    }
   }
+  assert.match(portraits["wide-leg"][0].src, /wide-denim/);
+  assert.match(portraits["paul-harris"][0].src, /red-zip/);
+});
+
+test("storefront links to the model rack without loading the old photo editor", () => {
+  const page = read("fitting-room.html") + read("fitting-room.js");
+  assert.match(read("storefront.html"), /href="fitting-room.html"/);
+  assert.match(read("catalog.js"), /href="fitting-room.html"/);
+  assert.doesNotMatch(read("catalog.js"), /Try on this sample/);
+  assert.match(page, /AI-styled lookbook/);
+  assert.match(page, /Actual item/);
+  assert.doesNotMatch(page, /<input|<canvas|fitting-(pose|mesh|shape|model)\.js|new Worker/);
+  const build = read("build.mjs");
+  for (const file of ["fitting-room.html","fitting-room.css","fitting-room.js","fitting-rack.js","fitting-looks.js"]) {
+    assert.ok(build.includes('"'+file+'"'));
+  }
+  assert.doesNotMatch(build, /"fitting-(pose|mesh|shape|model)\.js"/);
+});
+
+test("archived photo preview keeps its original pinned local inference assets", () => {
+  assert.doesNotMatch(read("fitting-pose.js"), /https?:\/\//);
   for (const [file,digest] of [
     ["movenet-lightning.onnx","bc8caeb8e96c60a728ff8e1c891f178341af88bf530324639283148e305c4a86"],
     ["selfie-multiclass.onnx","35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0"],

@@ -41,70 +41,41 @@ The old `room-worker.mjs` / private Klein service remains archived for possible 
 
 ## Fitting room
 
-Open `fitting-room.html` from the homepage or follow a fashion sample’s Try on link.
-The rack is a curated snapshot of 18 shop pieces, separate from the 12 illustrative
-fashion samples. Each shop piece links to its individual eBay listing for price,
-measurements and availability. The fitting room does not change the sample bag or checkout.
+Open `fitting-room.html` from the storefront. An optional link such as
+`fitting-room.html?try=wide-leg` opens a specific shop piece. The sample catalog
+links to this separate rack without representing an illustrative sample as stock.
 
-Start with the sample or select a solo, front-facing photo. Use the arrows or thumbnails
-to replace the selection, **Add a layer** to build an outfit and **Style it** to preview a
-curated pairing. Undo styling restores the prior combination. The same photo stays in
-place while changing pieces. Saved looks store product IDs only.
+Each selection opens the first prepared AI-styled portrait for that piece.
+Alternate views show the same item in another outfit or in the studio. **Actual item**
+shows the shop photograph. The arrows, keyboard and horizontal swipes move through
+the current selection. If a portrait fails, the item photo appears with a notice.
 
-A browser worker runs MoveNet on a letterboxed 192 × 192 view and MediaPipe on a
-256 × 256 RGB view. The garment mesh follows shoulder, elbow, hip and ankle positions.
-Where enough continuous clothing pixels are visible, it adapts the chest, waist and
-hip widths independently. The clothing outline can include a loose shirt or skirt.
-A foreground mask keeps visible hands, hair and raised forearms in front of clothing.
-Visible ankle positions guide the denim hem and separation along the inseam.
+The portrait is a styling illustration. It cannot predict physical fit. Listed sizes,
+the size guide and eBay links are independent of how the illustration looks. Check
+the individual listing for measurements, condition and availability.
 
-This is a visual overlay. It cannot simulate fabric stretch, erase the original outfit,
-infer real measurements or guarantee that a piece will fit. A standing, well-lit
-portrait with hands clear of the torso and fitted clothing works best. For unclear
-outlines the preview uses joint positions. Missing landmarks or seated poses may
-prompt for a new photo or manual placement. Adjust includes local width controls
-for the shop clothing. Drag to position a piece or use the arrow keys.
-
-**Check size** compares the same dimension on two garments measured in the same
-unit. The inputs clear on close, dimension changes and unit changes. Only the Levi’s
-shorts have a prefilled listed inseam. Keep other fields empty until a listing or
-a measurement of the actual item supports the value.
-
-All image inference happens on the device. The example uses cached points and labels
-for the public model in `fitting-model.js`. When replacing that asset, regenerate the
-51 MoveNet coordinates and scores and the 256 × 256 row-major label map. The map uses
-base64-encoded pairs of run length and label. Only a selected personal photo triggers
-the model downloads. The worker terminates after inference. There is no photo upload
-endpoint. Browser storage under `hnv-fitting-looks-v1` contains only item IDs.
-Download exports a labeled JPEG locally. Remove photo returns to the shop model.
+The fitting room accepts no personal photos and uses no inference service.
+The heart saves only item IDs in browser storage under `hnv-saved-pieces-v2`.
+On first use it reads recognized IDs from older saved outfits without changing them.
 
 ### Updating the rack
 
-- Add only finished storefront WebP derivatives to `assets/fitting-room/`. Keep
-  originals and seller notes private. Use transparent fronts or a clean white backdrop.
-- Update `fitting-rack.js` with the public item ID, listed size, slot and photo proportions.
-  Add an optional calibration in `fitting-mesh.js` for a new silhouette. Check sleeves,
-  neckline, the hem, overlapping layers and manual placement on desktop and mobile.
-- When a piece sells, remove its rack entry, replace any featured look that points
-  to it, update the styling suggestions and remove unused artwork. Saved looks containing missing items are skipped.
-- Run `node --test tests/*.test.mjs` and `node build.mjs`. Serve `dist/client` over HTTP
-  with JavaScript and WebAssembly MIME types. Open the editor and check the Before toggle,
-  download, saved combinations, replacement photo and blocked-worker fallback.
+1. Prepare a genuine shop photo and a reviewed model view. Compare the silhouette,
+   seams, print and closures with the actual item. Keep full-resolution references
+   and private inventory records outside the repository.
+2. Add the public item record to `fitting-rack.js` and its ordered portrait list
+   to `fitting-looks.js`. Store web exports under `assets/fitting-room/`, using
+   `looks/` for new AI-styled portraits. A portrait may serve multiple pieces
+   only if each is visible in the outfit.
+3. Remove sold items from both maps. Remove unused artwork and check any shared
+   outfits. Saved IDs absent from the rack are ignored.
+4. Run `node --test tests/*.test.mjs` and `node build.mjs`. Test the built page
+   over HTTP, including the original, alternate views, saved pieces, direct links,
+   rapid changes and mobile swipes.
 
-### Assets and attribution
+### Image credits and earlier prototype
 
-- [MoveNet Lightning Web](https://huggingface.co/onnx-community/movenet-lightning-web/tree/b3bef58ab3f8c766f9b6b5310493e623160c2998/onnx)
-  from ONNX Community on Hugging Face. The self-hosted model is the unchanged
-  `model_fp16.onnx`, served as `movenet-lightning.onnx`. The Apache 2.0 license
-  accompanies it in `assets/fitting-room/engine/`.
-- [MediaPipe Selfie Multiclass](https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/tree/6db8421a7150ac20558f2c24675078eb3a1a04d0/onnx)
-  © Google LLC. The ONNX conversion by senty-au is served unchanged as
-  `selfie-multiclass.onnx` with the Apache 2.0 license in the engine folder.
-- [ONNX Runtime Web 1.22.0](https://www.npmjs.com/package/onnxruntime-web/v/1.22.0)
-  uses the WASM-only ES module, single-threaded inference and its matching runtime.
-  The MIT license and third-party notices are in the same directory. These assets
-  load on first try-on and require no hosted inference account or API token.
-- The editorial photos are Holliewood & Vine’s AI-styled Red Zip, Flowers After Hours
-  and Check Please looks. The separate AI-styled fitting model wears plain black
-  basics. The shop cards use product photography. The Samples tab uses the existing
-  storefront catalog and links back to each sample’s details and attribution.
+The model images are Holliewood & Vine AI-styled lookbook artwork. Product thumbnails
+and the actual-item view use shop photography. The earlier personal photo prototype
+and its model licenses remain in the source history. Production excludes its
+inference engine, weights and base model photograph.
