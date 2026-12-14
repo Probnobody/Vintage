@@ -1,0 +1,28 @@
+{% comment %}Two merchant-selected views of the same outfit, with a radio group that works without JavaScript.{% endcomment %}
+<div class="hwv-play" id="fitting-room">
+  <fieldset>
+    <legend>{{ section.settings.title | escape }}</legend>
+    <p>{{ section.settings.intro | escape }}</p>
+    <input type="radio" id="one-{{ section.id }}" name="look-{{ section.id }}" checked><label for="one-{{ section.id }}">{{ section.settings.a | escape }}</label>
+    <input type="radio" id="two-{{ section.id }}" name="look-{{ section.id }}"><label for="two-{{ section.id }}">{{ section.settings.b | escape }}</label>
+    <div>{% for key in (1..2) %}{% assign picture = section.settings.first %}{% if key == 2 %}{% assign picture = section.settings.second %}{% endif %}
+      {% if picture %}{{ picture | image_url: width: 900 | image_tag: loading: 'lazy', widths: '350,550,900', sizes: '(max-width: 700px) 90vw, 40vw' }}{% endif %}
+    {% endfor %}</div><small>{{ section.settings.credit | escape }}</small>
+  </fieldset>
+  <article><h2>{{ section.settings.about | escape }}</h2><p>{{ section.settings.note | escape }}</p>
+    {% if section.settings.scene %}{{ section.settings.scene | image_url: width: 1000 | image_tag: loading: 'lazy', widths: '400,700,1000', sizes: '(max-width: 700px) 90vw, 40vw' }}{% endif %}
+    <h3>{{ section.settings.series | escape }}</h3><small>{{ section.settings.credit | escape }}</small>
+  </article>
+</div>
+{% style %}
+.hwv-play{display:grid;grid-template-columns:1fr 1fr;gap:5vw;background:#401326;color:#fff6e9;padding:5vw}
+.hwv-play fieldset{padding:0;border:none;min-width:0;margin:0}
+.hwv-play legend,.hwv-play h2{font:400 clamp(32px,4vw,64px)/1.1 var(--font-heading--family,serif);color:inherit;padding:0;margin:0}
+.hwv-play h3{margin:15px 0 4px;color:inherit}.hwv-play img{width:100%;height:auto;max-height:600px;object-fit:contain;margin:20px auto 6px}
+.hwv-play input{accent-color:#efbdb3}.hwv-play label{cursor:pointer;padding:10px 10px 10px 4px}
+.hwv-play fieldset img{display:none}.hwv-play input:first-of-type:checked~div img:first-child,.hwv-play input:last-of-type:checked~div img:last-child{display:block}
+@media(max-width:700px){.hwv-play{grid-template-columns:1fr;gap:38px;padding:36px 5vw}}
+{% endstyle %}
+{% schema %}
+{"name":"Vine fitting room","settings":[{"id":"title","type":"text","label":"Heading"},{"id":"intro","type":"text","label":"Introduction"},{"id":"first","type":"image_picker","label":"Look one"},{"id":"second","type":"image_picker","label":"Look two"},{"id":"a","type":"text","label":"First pairing"},{"id":"b","type":"text","label":"Second pairing"},{"id":"scene","type":"image_picker","label":"Campaign image"},{"id":"series","type":"text","label":"Campaign name"},{"id":"about","type":"text","label":"About heading"},{"id":"note","type":"text","label":"Hollie’s story"},{"id":"credit","type":"text","label":"Disclosure"}],"presets":[{"name":"Vine fitting room"}]}
+{% endschema %}

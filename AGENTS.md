@@ -2,6 +2,12 @@
 
 Read `CLAUDE.md` in this folder for the project. For item photos, measurements, and posting, follow [Listing photo and posting rules](docs/listing-photo-rules.md).
 
+## Reconcile sales and returns before selecting stock
+
+Check the private append-only `Private HWV Briefings/Stock history.csv` and matching listing.txt before every import, promotion, fitting room, listing, relisting or price change. Match exact SKU, platform IDs, color, size and photos. Never assign a sale by brand alone. Resolve ambiguous identity before writing or removing anything. Refresh Seller Hub orders, returns and marketplace sales. Append confirmed changes to the history, including date, SKU, IDs, state, deadline and evidence. Keep all buyer details private. Run `python3 tools/stock_check.py "path/to/report.csv"` on a current eBay active report or Shopify reconciliation, remove every reported row from the proposed selection and check again. If the log is missing or ambiguous, reconcile it first.
+
+A sold item stays unavailable through return requests, shipment, delivery, refund or closure. Record each event separately. Release only after physical receipt, identity, condition, size and outstanding holds are checked and Ricky approves resale. Append INSPECTED AND APPROVED with evidence, then CLEARED. Never restore inventory on refund alone. A current marketplace card cannot override this history. Keep the history and all saved reports local.
+
 ## Standard listing workflow for every agent
 
 Use this sequence for single items, batches and resumed runs. The lister owns the SKU records, gallery, uploads and live verification. Every agent reads this file at the start of a listing run and uses the same private SKU notes for handoffs.
