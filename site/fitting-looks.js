@@ -5,16 +5,20 @@ import { photos } from "./fitting-rack.js";
 const portrait = (file, label, description) => ({ src: photos + "looks/" + file + ".webp", label, description });
 const street = (file, description) => portrait(file, "Street", description);
 const studio = (file, description) => portrait(file, "Studio", description);
-const redZip = { src: photos + "red-zip.webp", label: "Street", description: "Red leather zip jacket with wide jeans outside a vintage shop" };
+const redZip = { src: photos + "red-zip.webp", label: "Street", description: "Red faux-leather zip jacket with wide jeans outside a vintage shop" };
 const blush = street("blush", "Pink rectangular sunglasses with a navy floral dress in the sunshine");
 const lemon = street("lemon", "Butter yellow oval sunglasses and teal polka-dot shorts with a black tank");
 const fleaMarket = street("flea-market", "Turquoise print shirt worn over light denim shorts at the market");
 const deepPockets = portrait("deep-pockets", "Satin", "Striped satin shirt tucked into a black cargo skirt");
 
 export const portraits = {
+  "zara-halter": [
+    portrait("black-cherry", "Black Cherry", "Black wide-leg halter jumpsuit with a pleated burgundy bag beside a gold mirror"),
+    portrait("black-cherry-clutch", "Bold print", "The same jumpsuit with a printed clutch and a faux-fur coat carried in hand")
+  ],
   "paul-harris": [
-    redZip,
-    portrait("red-zip-mirror", "Mirror", "The jacket worn open over a leopard tee with jeans")
+    portrait("red-zip-mirror", "Mirror", "The jacket worn open over a leopard tee with jeans"),
+    redZip
   ],
   "zara-floral": [blush, studio("floral-dress", "Front view of the ivory dress with a navy floral print")],
   "wide-leg": [studio("wide-denim", "Light blue jeans with wide legs and buttoned front pockets"), redZip],

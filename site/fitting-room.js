@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const byId = id => pieces.find(piece => piece.id === id);
 const source = path => path;
 const storageKey = "hnv-saved-pieces-v2";
-const categories = ["All", "Tops", "Bottoms", "Dresses", "Extras"];
+const categories = ["All", "Tops", "Bottoms", "One-pieces", "Extras"];
 let current, category = "All", visible = pieces, request = 0;
 const saved = new Set();
 

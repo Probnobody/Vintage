@@ -36,6 +36,8 @@ test("dresses replace separates, jackets and accessories stack, each slot stays 
   const wear = (...slots) => slots.reduce((items,slot) => combine(items, {slot}), []).map(p => p.slot);
   assert.deepEqual(wear("top","bottom","eyes","jacket","dress"), ["eyes","jacket","dress"]);
   assert.deepEqual(wear("dress","jacket","bottom","top","top"), ["jacket","bottom","top"]);
+  assert.deepEqual(wear("top","bottom","jumpsuit","jacket"), ["jumpsuit","jacket"]);
+  assert.deepEqual(wear("jumpsuit","dress","jumpsuit","top"), ["top"]);
   assert.deepEqual(wear("shoe","eyes","pair","eyes"), ["pair","eyes"]);
 });
 
@@ -72,6 +74,19 @@ test("body, face and leg anchors follow the detected person away from the center
   assert.ok(boxFor("bottom").y>boxFor("jacket").y);
 });
 
+test("Black Cherry opens with the burgundy bag, then Flea Market Morning is one swipe away", () => {
+  const [lead, next] = pieces;
+  assert.equal(lead.id, "zara-halter");
+  assert.deepEqual(portraits[lead.id].map(view => view.src.split("/").pop()),
+    ["black-cherry.webp", "black-cherry-clutch.webp"]);
+  assert.match(portraits[lead.id][0].description, /burgundy bag/);
+  assert.equal(lead.category, "One-pieces");
+  assert.match(sizeGuide(lead), /shoulder-to-crotch length and inseam/);
+  assert.equal(next.id, "pierre-cardin");
+  assert.match(portraits[next.id][0].src, /flea-market\.webp$/);
+  assert.match(portraits["paul-harris"][0].src, /red-zip-mirror\.webp$/);
+});
+
 test("every piece opens on a reviewed portrait, separate from product photography", () => {
   assert.deepEqual(Object.keys(portraits).sort(), pieces.map(p => p.id).sort());
   const originals = new Set(pieces.map(p => p.img));
@@ -87,7 +102,6 @@ test("every piece opens on a reviewed portrait, separate from product photograph
     }
   }
   assert.match(portraits["wide-leg"][0].src, /wide-denim/);
-  assert.match(portraits["paul-harris"][0].src, /red-zip/);
 });
 
 test("storefront links to the model rack without loading the old photo editor", () => {

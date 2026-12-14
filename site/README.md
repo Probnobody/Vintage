@@ -41,7 +41,9 @@ The old `room-worker.mjs` / private Klein service remains archived for possible 
 
 ## Fitting room
 
-Open `fitting-room.html` from the storefront. An optional link such as
+Open `fitting-room.html` from the storefront. Black Cherry leads with the burgundy
+bag. **Bold print** shows the same jumpsuit with a printed clutch. The next
+piece opens on Flea Market Morning. An optional link such as
 `fitting-room.html?try=wide-leg` opens a specific shop piece. The sample catalog
 links to this separate rack without representing an illustrative sample as stock.
 
@@ -66,7 +68,8 @@ On first use it reads recognized IDs from older saved outfits without changing t
 2. Add the public item record to `fitting-rack.js` and its ordered portrait list
    to `fitting-looks.js`. Store web exports under `assets/fitting-room/`, using
    `looks/` for new AI-styled portraits. A portrait may serve multiple pieces
-   only if each is visible in the outfit.
+   only if each is visible in the outfit. The first two rack positions control
+   the opening and first swipe. Check the styling brief before changing them.
 3. Remove sold items from both maps. Remove unused artwork and check any shared
    outfits. Saved IDs absent from the rack are ignored.
 4. Run `node --test tests/*.test.mjs` and `node build.mjs`. Test the built page

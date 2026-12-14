@@ -2,7 +2,9 @@
 // detected shoulder span and torso length, independent of the listed size.
 const rack = [
   // Asset, name, displayed size, public listing, layer, width, length, top offset, photo mask.
-  ["paul-harris", "Paul Harris red zip", "L", "198862759299", "jacket", 1.61, 1.32, -.213],
+  // The first two positions set the opening look and the first swipe.
+  ["zara-halter", "Zara halter jumpsuit", "S", "198813101274", "jumpsuit", 1.55, 2.95, -.12, "white"],
+  ["pierre-cardin", "Pierre Cardin tropical", "M", "198811916548", "top", 2.12, 1.39, -.21, "white"],
   ["zara-floral", "Zara floral dress", "S", "198811903715", "dress", 1.38, 1.74, -.16, "white"],
   ["wide-leg", "We The Free wide-leg jeans", "29", "198790845888", "bottom", 1.68, 2.17, -.39, "white"],
   ["pink-frames", "Blush rectangle frames", "Sunglasses", "198795864010", "eyes", 1, 0, 0, "white"],
@@ -12,7 +14,7 @@ const rack = [
   ["denim", "Levi’s 454 shorts", "W30", "198795732173", "bottom", 1.49, 1.02, -.34],
   ["karin-stevens", "Karin Stevens plaid", "6", "198813107594", "jacket", 2.6, 1.35, -.23, "white"],
   ["wilsons", "Wilsons leather skirt", "10", "198862749321", "bottom", 1.29, 1.2, -.39],
-  ["pierre-cardin", "Pierre Cardin tropical", "M", "198811916548", "top", 2.12, 1.39, -.21, "white"],
+  ["paul-harris", "Paul Harris red zip", "L", "198862759299", "jacket", 1.61, 1.32, -.213],
   ["oval-frames", "Butter yellow ovals", "Sunglasses", "198795865868", "eyes", 1, 0, 0, "white"],
   ["zara-midi", "Zara ruched midi", "XS", "198795744714", "dress", 2.03, 2.5, -.2, "white"],
   ["pendleton", "Pendleton silk skirt", "S", "198811847650", "bottom", 1.4, 1.44, -.35, "white"],
@@ -26,7 +28,7 @@ export const photos = "assets/fitting-room/";
 export const pieces = rack.map(([id, name, size, ebay, slot, width, length, offset, mask]) => ({
   id, name, size: slot === "eyes" ? size : "Size " + size, ebay, slot, width, length, offset, mask,
   img: photos + id + ".webp",
-  category: ({ jacket: "Tops", top: "Tops", bottom: "Bottoms", dress: "Dresses", eyes: "Extras" })[slot]
+  category: ({ jacket: "Tops", top: "Tops", bottom: "Bottoms", dress: "One-pieces", jumpsuit: "One-pieces", eyes: "Extras" })[slot]
 }));
 
 // Keep the existing storefront's illustrative finds separate from merchandise.
@@ -51,12 +53,16 @@ export const looks = [
   { name: "Check Please", id: "wilsons", photo: "check-please", tip: "Pair the leather skirt with a loose jewel-tone blouse." }
 ];
 export function combine(current, piece) {
-  const conflicts = { dress: ["top", "bottom"], bottom: ["dress"], top: ["dress"], shoe: ["pair"], pair: ["shoe"] };
+  const conflicts = {
+    dress: ["top", "bottom", "jumpsuit"], jumpsuit: ["top", "bottom", "dress"],
+    bottom: ["dress", "jumpsuit"], top: ["dress", "jumpsuit"], shoe: ["pair"], pair: ["shoe"]
+  };
   return [...current.filter(p => p.slot !== piece.slot && !conflicts[piece.slot]?.includes(p.slot)), piece];
 }
 
 // Styling suggestions by product ID, independent of tagged size and availability.
 const companions = {
+  "zara-halter":["pink-frames"],
   "paul-harris":["wide-leg"], "wide-leg":["paul-harris"],
   "zara-floral":["oval-frames"], "pink-frames":["bailey","denim"],
   bailey:["denim"], denim:["bailey"], "rachel-roy":["zara-knit"],
@@ -77,7 +83,8 @@ export function sizeGuide(item) {
       ? "waistband, rise, hip width and inseam" : "waistband, hip width and waist-to-hem length",
     top:"chest width, shoulder width and length",
     jacket:"chest width, shoulders and sleeve length over the layers you usually wear",
-    dress:"chest width, waist, hips and shoulder-to-hem length"
+    dress:"chest width, waist, hips and shoulder-to-hem length",
+    jumpsuit:"chest width, waist, hip width, shoulder-to-crotch length and inseam"
   };
   return "Lay a similar piece you love flat. Compare its "+checks[item.slot]+
     " with the listing, using the same units and measuring points."+
@@ -92,6 +99,7 @@ export function dimensions(item) {
     jacket:["Chest width","Shoulder width","Sleeve length","Length"],
     top:["Chest width","Shoulder width","Length"],
     dress:["Chest width","Waist laid flat","Hip width","Length"],
+    jumpsuit:["Chest width","Waist laid flat","Hip width","Shoulder to crotch","Inseam"],
     bottom:["Waist laid flat","Hip width","Length"]
   };
   if(["wide-leg","denim","polka","zara-stripe"].includes(item.id)) {
