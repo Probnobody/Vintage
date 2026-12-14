@@ -1,0 +1,59 @@
+{% comment %}Section contract. Hollie's lookbook is controlled by the merchant's images, copy and product selections.{% endcomment %}
+<section class="vine-journal"><h2>{{ section.settings.heading | escape }}</h2><div class="vine-edits">
+  {% for block in section.blocks %}<article {{ block.shopify_attributes }}>{% if block.settings.photo != blank %}{{ block.settings.photo | image_url: width: 800 | image_tag: loading: 'lazy', widths: '300,550,800', sizes: '(max-width: 700px) 42vw, 24vw' }}{% endif %}
+    <div><h3>{{ block.settings.title | escape }}</h3><p>{{ block.settings.note | escape }}</p></div></article>{% endfor %}
+  </div><p class="vine-journal-credit">{{ section.settings.credit | escape }}</p></section>
+  <div class="vine-lounge">{% if section.settings.banner != blank %}{{ section.settings.banner | image_url: width: 1920 | image_tag: loading: 'lazy', widths: '640,960,1440,1920', sizes: '100vw' }}{% endif %}</div>
+{% style %}
+.vine-journal{border-top:1px solid #d5bfb0}.vine-edits{margin:18px 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.vine-edits article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);align-items:center;background:#efdcd4}.vine-edits img,.vine-lounge img{display:block;width:100%;height:auto}.vine-edits article>div{padding:clamp(12px,2vw,28px)}.vine-edits p{font-size:15px;line-height:1.53;margin:8px 0}.vine-journal-credit{font:11px/1.5 var(--font-accent--family,monospace);text-transform:uppercase}.vine-lounge{background:#351220}.vine-lounge img{max-height:380px;object-fit:cover}@media(max-width:700px){.vine-edits{grid-template-columns:1fr;gap:14px}.vine-edits p{font-size:14px}.vine-lounge img{object-fit:contain}}
+{% endstyle %}
+{% schema %}
+{
+  "name": "Hollie's lookbook",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "credit",
+      "label": "Image disclosure"
+    },
+    {
+      "type": "image_picker",
+      "id": "banner",
+      "label": "Lounge banner"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "look",
+      "name": "Styling story",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "photo",
+          "label": "Styled portrait"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Look name"
+        },
+        {
+          "type": "textarea",
+          "id": "note",
+          "label": "Styling note"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Hollie's lookbook"
+    }
+  ]
+}
+{% endschema %}

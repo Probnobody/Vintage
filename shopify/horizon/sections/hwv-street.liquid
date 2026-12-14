@@ -1,0 +1,76 @@
+{% comment %}Section contract. Street and Studio is controlled by the merchant's images, copy and product selections.{% endcomment %}
+<section class="vine-spread" aria-labelledby="vine-title-{{ section.id }}">
+  <div class="vine-spread__inner">
+    <div class="vine-spread__story">
+      <p class="vine-kicker">{{ section.settings.series | escape }}</p>
+      <h1 id="vine-title-{{ section.id }}">{{ section.settings.heading | escape }}</h1>
+      <p class="vine-lede">{{ section.settings.note | escape }}</p>
+      {% if section.settings.cta != blank %}<a class="vine-paper" href="#the-pieces">{{ section.settings.cta | escape }} <span aria-hidden="true">↓</span></a>{% endif %}
+    </div>
+    <div class="vine-prints">
+      <figure>{% if section.settings.street != blank %}{{ section.settings.street | image_url: width: 1100 | image_tag: loading: 'eager', widths: '300,550,800,1100', sizes: '(max-width: 700px) 54vw, 31vw' }}{% endif %}<figcaption>{{ section.settings.street_label | escape }}</figcaption></figure>
+      <figure>{% if section.settings.mirror != blank %}{{ section.settings.mirror | image_url: width: 900 | image_tag: loading: 'eager', widths: '250,450,650,900', sizes: '(max-width: 700px) 38vw, 23vw' }}{% endif %}<figcaption>{{ section.settings.mirror_label | escape }}</figcaption></figure>
+      <p class="vine-credit">{{ section.settings.credit | escape }}</p>
+    </div>
+  </div>
+</section>
+{% style %}
+.vine-spread{background:#401326;color:#fff6e9}.vine-spread__inner{max-width:1480px;margin:auto;padding:clamp(24px,3vw,52px) clamp(20px,5vw,80px);display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:5vw}.vine-kicker,.vine-prints figcaption,.vine-credit,.vine-tag{font:400 12px/1.5 var(--font-accent--family,monospace);letter-spacing:.065em;text-transform:uppercase}.vine-spread .vine-kicker{color:#f3cac6}.vine-spread h1{font-family:var(--font-heading--family,Georgia),serif;font-weight:400;font-style:italic;line-height:1.02;letter-spacing:-.055em;font-size:clamp(66px,8.2vw,126px);color:#fff6e9;margin:15px 0 20px}.vine-lede{max-width:36ch;font-size:clamp(16px,1.3vw,20px);line-height:1.55;color:#fff6e9;margin:0}.vine-paper{display:inline-flex;gap:19px;margin-top:22px;padding:12px 19px;background:#fcf6eb;color:#401326;text-decoration:none;font-weight:600}.vine-prints{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.84fr);align-items:center;gap:clamp(9px,1.3vw,20px)}.vine-prints figure{margin:0;padding:6px 6px 0;background:#fcf6eb;color:#401326}.vine-prints img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain}.vine-prints figcaption{padding:5px 3px}.vine-credit{font-size:10px;margin:0;grid-column:1/-1;text-align:right;color:#f3cac6}.vine-paper:focus-visible{outline:3px solid #f5a367;outline-offset:4px}@media(max-width:700px){.vine-spread__inner{grid-template-columns:1fr;gap:16px;padding:20px}.vine-prints{grid-row:1}.vine-spread h1{font-size:52px;letter-spacing:-.03em;margin:6px 0 12px}.vine-paper{margin-top:14px}.vine-lede{max-width:45ch}.vine-kicker,.vine-prints figcaption,.vine-tag{font-size:10px}}
+{% endstyle %}
+{% schema %}
+{
+  "name": "Street and Studio",
+  "settings": [
+    {
+      "type": "text",
+      "id": "series",
+      "label": "Series"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Look name"
+    },
+    {
+      "type": "textarea",
+      "id": "note",
+      "label": "Styling note"
+    },
+    {
+      "type": "text",
+      "id": "cta",
+      "label": "Jacket link label"
+    },
+    {
+      "type": "image_picker",
+      "id": "street",
+      "label": "Street portrait"
+    },
+    {
+      "type": "text",
+      "id": "street_label",
+      "label": "Street caption"
+    },
+    {
+      "type": "image_picker",
+      "id": "mirror",
+      "label": "Mirror portrait"
+    },
+    {
+      "type": "text",
+      "id": "mirror_label",
+      "label": "Mirror caption"
+    },
+    {
+      "type": "text",
+      "id": "credit",
+      "label": "Image disclosure"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Street and Studio"
+    }
+  ]
+}
+{% endschema %}
