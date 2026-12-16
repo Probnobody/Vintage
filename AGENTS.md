@@ -30,6 +30,12 @@ Cross-post only to verified Southwest Florida Facebook groups. Exclude the Naple
 
 For unsold inventory previously shared to **Sell Your Stuff - Naples** (Naples, Italy, group `2324403851172601`), reopen the primary Marketplace buyer URL and confirm it is active before changing the group share. Facebook’s group **Delete post** can also remove the linked Marketplace listing, even when the group and Marketplace commerce IDs differ. Use a removal control only when it explicitly names that group as the sole destination being removed. Reopen the same primary URL immediately afterward to verify it is still active, then check the group copy. If Facebook offers no group-only removal, leave the share in place and record its URL or ID and unresolved status in the private SKU notes and verification ledger. For sold stock, follow the existing removal rule on both marketplaces, including group copies.
 
+### Cutout review across sales channels
+
+When Ricky includes Shopify, match the physical SKU against existing products and drafts before creating anything. Apply the same stock, price, verified size and photo holds across every requested channel. Keep quantity at one per unique item and check the Shopify product page, availability, variant, price and gallery independently. Record its product ID, URL and any storefront restrictions privately.
+
+For all-cutout runs, compare each selected view with the original at 100% against white and a contrasting background, then at phone size. Trace the full outline, openings, transparent panels, straps, fringe, soles and chain links where present. Keep supports where they obscure the item. Reject clipped fabric, stray background, angular shortcuts, shadows and halos. Refine the mask on the original pixels. Record each approved source, ordered filename, SHA-256, edge and mobile review before upload. Recheck the hashes before each upload. Keep failed and unreviewed files outside Finished gallery. Inspect the first saved gallery enlarged before continuing a batch.
+
 ## Push when a task lands
 
 Ricky authorizes ChatGPT and Codex to push finished public project changes to `Probnobody/Vintage` on `master` as part of each task, without waiting for a reminder. Honor explicit local-only, draft-only, or hold requests. Keep original photos, private SKU notes, seller records, unpublished drafts, and credentials local. Tasks with no public changes need no commit.
