@@ -8,6 +8,12 @@ Check the private append-only `Private HWV Briefings/Stock history.csv` and matc
 
 A sold item stays unavailable through return requests, shipment, delivery, refund or closure. Record each event separately. Release only after physical receipt, identity, condition, size and outstanding holds are checked and Ricky approves resale. Append INSPECTED AND APPROVED with evidence, then CLEARED. Never restore inventory on refund alone. A current marketplace card cannot override this history. Keep the history and all saved reports local.
 
+## Research continuity for Vintage and Terra
+
+For permitted public sources, use Crawl4AI with explicit HTTPS URLs. If shell networking is restricted or a crawl fails, continue in the same run with available authorized web search, browser or connected sources. Check the source directly for current facts. When useful, pipe a JSON object mapping exact URLs to permitted plain-text excerpts into `Storefront Upload Kit/Marketing research/Research.command --import-text`. Imported excerpts and offline cache hits are partial evidence. Never report them as live crawls. Respect site restrictions and use authorized sales data for eBay.
+
+Record routine retrieval failures privately. Lead with findings and flag gaps that affect accuracy, coverage or completion. Do not stop solely because one tool failed or assume a cloud crawler is connected.
+
 ## Standard listing workflow for every agent
 
 Use this sequence for single items, batches and resumed runs. The lister owns the SKU records, gallery, uploads and live verification. Every agent reads this file at the start of a listing run and uses the same private SKU notes for handoffs.
